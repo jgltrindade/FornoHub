@@ -150,9 +150,9 @@ import { StoreContextService } from '../store-context.service';
       <div class="container stack picks-inner">
         <h2 class="section-title">Do nosso <em class="serif">forno</em></h2>
         <div class="pick-grid">
-          <figure><img src="img/pizza-pepperoni.jpg" alt="Pizza salgada de pepperoni fatiada sobre mesa de madeira escura"><figcaption><strong>Pizzas salgadas</strong><span class="muted small">Até 3 sabores, do tamanho que você quiser.</span></figcaption></figure>
-          <figure><img src="img/pizza-caixa-refri.jpg" alt="Pizza grande na caixa com refrigerante servido no copo"><figcaption><strong>Combos</strong><span class="muted small">Pizza e bebida com preço fechado.</span></figcaption></figure>
-          <figure><img src="img/duas-pizzas.jpg" alt="Duas pizzas margherita sobre a mesa"><figcaption><strong>Para dividir</strong><span class="muted small">Duas médias para a mesa toda.</span></figcaption></figure>
+          <figure><img src="img/pizza-pepperoni.jpg" alt="Fatia de pizza de pepperoni com queijo derretido, em frente ao forno a lenha"><figcaption><strong>Pizzas salgadas</strong><span class="muted small">Até 3 sabores, do tamanho que você quiser.</span></figcaption></figure>
+          <figure><img src="img/pizza-caixa-refri.jpg" alt="Pizza de calabresa na caixa, com refrigerante e copo com gelo"><figcaption><strong>Combos</strong><span class="muted small">Pizza e bebida com preço fechado.</span></figcaption></figure>
+          <figure><img src="img/duas-pizzas.jpg" alt="Duas pizzas de queijo lado a lado sobre a mesa de madeira"><figcaption><strong>Para dividir</strong><span class="muted small">Duas médias para a mesa toda.</span></figcaption></figure>
         </div>
       </div>
     </section>

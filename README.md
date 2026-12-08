@@ -8,6 +8,20 @@ MVP de um sistema de pedidos e gestão para **uma empresa com várias unidades**
 
 > Projeto demonstrativo. As unidades, endereços, telefones e usuários do seed são **fictícios**. Nenhum dado de cartão é coletado ou armazenado: o pagamento online usa um gateway **simulado**.
 
+## Demonstração online (GitHub Pages)
+
+**https://jgltrindade.github.io/FornoHub/** — o frontend publicado em modo demonstração, sem servidor: o build `demo`
+(`ng build --configuration production,demo`) troca `core/demo-mode.ts` por `core/demo-mode.pages.ts`, que liga um backend
+simulado no navegador (`src/app/demo/`). Ele reproduz as regras da API (catálogo por unidade, preço da pizza pelo sabor mais
+caro, promoções, áreas de entrega, máquina de estados do pedido, pagamento simulado e permissões por perfil/unidade) e guarda
+os dados no `localStorage`. Pedidos feitos como cliente avançam sozinhos a cada ~20 s para mostrar o acompanhamento ao vivo.
+A tela **Entrar** tem atalhos para as contas de teste, e o aviso no topo permite restaurar os dados iniciais.
+
+O deploy é feito pelo workflow `.github/workflows/deploy-pages.yml` a cada push na `main` que altere o frontend.
+
+**Imagens:** as fotos de forno, lenha e tijolos são do [Pexels](https://www.pexels.com/license/) (uso livre); as fotos de
+pizza foram geradas por IA para este projeto.
+
 ---
 
 ## Estrutura

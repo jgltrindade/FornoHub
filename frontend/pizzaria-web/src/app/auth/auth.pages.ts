@@ -2,6 +2,7 @@ import { Component, inject, input, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
+import { DEMO_MODE } from '../core/demo-mode';
 import { errorMessages } from '../core/http-errors';
 import { UiService } from '../core/ui.service';
 
@@ -26,11 +27,47 @@ function safeReturnUrl(url: string | undefined | null): string | null {
           <a routerLink="/cadastro" [queryParams]="{ returnUrl: returnUrl() }">Criar conta</a>
         </div>
       </form>
+      @if (demo) {
+        <section class="card stack demo" aria-labelledby="demo-title">
+          <div>
+            <p class="eyebrow" id="demo-title">Demonstração · contas de teste</p>
+            <p class="small muted">Os dados são fictícios e ficam salvos só neste navegador. Senha de todas: <code>{{ demoPassword }}</code></p>
+          </div>
+          <div class="demo-grid">
+            @for (a of demoAccounts; track a.email) {
+              <button type="button" class="btn ghost sm" (click)="useDemo(a.email)" [disabled]="busy()">
+                <strong>{{ a.label }}</strong><span class="small muted">{{ a.hint }}</span>
+              </button>
+            }
+          </div>
+        </section>
+      }
     </div>
   `,
-  styles: `.narrow { max-width: 460px; }`
+  styles: `
+    .narrow { max-width: 460px; }
+    .demo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+    .demo-grid .btn { flex-direction: column; align-items: flex-start; gap: .1rem; height: auto; padding: .6rem .9rem; border-radius: 14px; text-align: left; }
+  `
 })
 export class LoginPage {
+  protected readonly demo = DEMO_MODE;
+  protected readonly demoPassword = 'Demo@12345';
+  protected readonly demoAccounts = [
+    { label: 'Cliente', hint: 'Pedir e acompanhar', email: 'cliente@fornohub.local' },
+    { label: 'Administrador', hint: 'Dashboard e cadastros', email: 'admin@fornohub.local' },
+    { label: 'Cozinha Centro', hint: 'Fila do forno', email: 'cozinha.centro@fornohub.local' },
+    { label: 'Atendente Centro', hint: 'Confirmar e despachar', email: 'atendente.centro@fornohub.local' },
+    { label: 'Entregador Centro', hint: 'Saída e entrega', email: 'entregador.centro@fornohub.local' },
+    { label: 'Gerente Filial', hint: 'Gestão da unidade', email: 'gerente.filial@fornohub.local' }
+  ];
+
+  useDemo(email: string) {
+    this.email = email;
+    this.password = this.demoPassword;
+    void this.submit();
+  }
+
   readonly returnUrl = input<string>();
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);

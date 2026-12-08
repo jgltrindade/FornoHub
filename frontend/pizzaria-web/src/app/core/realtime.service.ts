@@ -1,7 +1,8 @@
 import { effect, inject, Injectable, OnDestroy, signal } from '@angular/core';
 import { HubConnection, HubConnectionBuilder, HubConnectionState, LogLevel } from '@microsoft/signalr';
-import { Subject } from 'rxjs';
+import { Subject, Subscription } from 'rxjs';
 import { AuthService } from './auth.service';
+import { demoEvents } from './demo-mode';
 import { OrderSummary } from './models';
 
 export type OrderEventType = 'OrderCreated' | 'OrderStatusChanged' | 'PaymentStatusChanged';
@@ -15,6 +16,7 @@ export interface OrderEvent { type: OrderEventType; order: OrderSummary; }
 export class RealtimeService implements OnDestroy {
   private readonly auth = inject(AuthService);
   private connection: HubConnection | null = null;
+  private demoSub: Subscription | null = null;
   readonly connected = signal(false);
   readonly events = new Subject<OrderEvent>();
 
@@ -26,6 +28,12 @@ export class RealtimeService implements OnDestroy {
   }
 
   private async start() {
+    if (demoEvents) {
+      // Demonstração (GitHub Pages): eventos vêm do backend simulado no navegador.
+      this.demoSub = demoEvents.subscribe(e => this.events.next(e));
+      this.connected.set(true);
+      return;
+    }
     const connection = new HubConnectionBuilder()
       .withUrl('/hubs/orders', { accessTokenFactory: () => this.auth.accessToken ?? '' })
       .withAutomaticReconnect([0, 2000, 5000, 10000, 30000])
@@ -46,6 +54,8 @@ export class RealtimeService implements OnDestroy {
   }
 
   private async stop() {
+    this.demoSub?.unsubscribe();
+    this.demoSub = null;
     const c = this.connection;
     this.connection = null;
     this.connected.set(false);

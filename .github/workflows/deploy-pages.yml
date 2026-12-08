@@ -1,0 +1,72 @@
+name: Deploy no GitHub Pages
+
+# Publica o frontend em modo demonstração (API simulada no navegador) em <usuario>.github.io/FornoHub/.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/pizzaria-web/**'
+      - '.github/workflows/deploy-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Um deploy por vez; não cancela um deploy em andamento.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: frontend/pizzaria-web
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: frontend/pizzaria-web/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Testes
+        run: npm test -- --watch=false
+
+      - name: Configurar GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v6
+
+      - name: Build de demonstração
+        # base_path é "/FornoHub" neste repositório (site de projeto em <usuario>.github.io/FornoHub/).
+        run: npx ng build --configuration production,demo --base-href "${{ steps.pages.outputs.base_path }}/"
+
+      - name: Fallback de rotas do SPA
+        # O GitHub Pages devolve 404.html para rotas desconhecidas; servir o app permite abrir links diretos.
+        run: cp dist/pizzaria-web/browser/index.html dist/pizzaria-web/browser/404.html
+
+      - name: Publicar artefato
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: frontend/pizzaria-web/dist/pizzaria-web/browser
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5

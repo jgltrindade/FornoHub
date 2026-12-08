@@ -49,6 +49,14 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "demo": {
+              "fileReplacements": [
+                {
+                  "replace": "src/app/core/demo-mode.ts",
+                  "with": "src/app/core/demo-mode.pages.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"
@@ -61,6 +69,9 @@
             },
             "development": {
               "buildTarget": "pizzaria-web:build:development"
+            },
+            "demo": {
+              "buildTarget": "pizzaria-web:build:development,demo"
             }
           },
           "defaultConfiguration": "development",

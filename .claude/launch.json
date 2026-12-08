@@ -6,6 +6,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "frontend/pizzaria-web", "start"],
       "port": 4200
+    },
+    {
+      "name": "web-demo",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "frontend/pizzaria-web", "start", "--", "--configuration", "demo", "--port", "4300"],
+      "port": 4300
     }
   ]
 }

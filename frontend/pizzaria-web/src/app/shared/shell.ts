@@ -1,6 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/auth.service';
+import { DEMO_MODE, resetDemo } from '../core/demo-mode';
 import { RealtimeService } from '../core/realtime.service';
 import { UiService } from '../core/ui.service';
 import { CartStore } from '../store/cart.store';
@@ -58,6 +59,13 @@ import { StoreContextService } from '../store/store-context.service';
       </nav>
     </header>
 
+    @if (demo) {
+      <aside class="demo-strip container" aria-label="Aviso de demonstração">
+        <span><span class="demo-dot" aria-hidden="true"></span>Demonstração sem servidor — os dados são fictícios e ficam salvos só neste navegador.</span>
+        <button type="button" class="link" (click)="restoreDemo()">Restaurar dados</button>
+      </aside>
+    }
+
     <main><router-outlet /></main>
 
     @if (!auth.isStaff()) {
@@ -97,6 +105,10 @@ import { StoreContextService } from '../store/store-context.service';
     }
   `,
   styles: `
+    .demo-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; margin-top: .75rem;
+      font-family: var(--font-mono); font-size: .72rem; letter-spacing: .04em; color: var(--faint); }
+    .demo-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--brand); margin-right: .5rem; vertical-align: middle; }
+    .demo-strip .link { background: none; border: 0; padding: 0; font: inherit; color: var(--ember-light); text-decoration: underline; cursor: pointer; }
     :host { display: flex; flex-direction: column; min-height: 100vh; }
     main { flex: 1 0 auto; }
     .topbar { position: sticky; top: 0; z-index: 20; padding: .75rem 1rem 0; }
@@ -151,4 +163,17 @@ export class Shell {
   protected readonly context = inject(StoreContextService);
   protected readonly realtime = inject(RealtimeService);
   protected readonly year = computed(() => new Date().getFullYear());
+  protected readonly demo = DEMO_MODE;
+
+  /** Demonstração: volta aos dados iniciais (pedidos, cadastros e contas criadas são descartados). */
+  async restoreDemo() {
+    const ok = await this.ui.confirm('Pedidos, cadastros e contas criados nesta demonstração serão descartados.', {
+      title: 'Restaurar dados da demonstração', confirmLabel: 'Restaurar', danger: true
+    });
+    if (!ok) return;
+    resetDemo();
+    this.cart.clear();
+    await this.auth.logout(false);
+    location.reload();
+  }
 }
