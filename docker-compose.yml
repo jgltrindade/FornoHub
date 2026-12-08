@@ -1,0 +1,23 @@
+# Dependências locais de desenvolvimento.
+# Uso: docker compose up -d   (a API e o Angular rodam fora do container, ver README)
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: fornohub-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      # Senha somente para desenvolvimento local. Sobrescreva com a variável MSSQL_SA_PASSWORD.
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:-Dev_Pizzaria#2026}"
+      MSSQL_PID: "Developer"
+    ports:
+      - "14333:1433"
+    volumes:
+      - fornohub-sqldata:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  fornohub-sqldata:

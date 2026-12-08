@@ -1,0 +1,14 @@
+PACOTE DO PROJETO - SISTEMA DE PEDIDOS E GESTAO PARA PIZZARIA
+
+Arquivos:
+- Documentacao_Tecnica_Pizzaria.docx: documento técnico para leitura e revisão.
+- Documentacao_Tecnica_Pizzaria.md: mesma especificação em Markdown, recomendada para fornecer como contexto ao Claude.
+- Prompt_Claude_Implementacao_Pizzaria.md: prompt de implementação para Claude Code.
+
+Como utilizar:
+1. Coloque Documentacao_Tecnica_Pizzaria.md na raiz do repositório do projeto (ou anexe-o à conversa com Claude).
+2. Abra Prompt_Claude_Implementacao_Pizzaria.md e cole seu conteúdo no Claude Code.
+3. Inicie o Claude Code na raiz do repositório para que ele possa inspecionar e implementar a solução.
+
+Decisão arquitetural central:
+Uma única empresa, várias unidades operacionais, catálogo centralizado, configurações locais por unidade e cada pedido vinculado a uma única unidade. Não é uma solução multi-tenant.
