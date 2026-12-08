@@ -6,6 +6,7 @@ import { errorMessage } from '../../core/http-errors';
 import { CatalogCombo, CatalogProduct, UnitCatalog } from '../../core/models';
 import { UiService } from '../../core/ui.service';
 import { CartLine, CartStore } from '../cart.store';
+import { MenuSectionsService } from '../menu-sections.service';
 import { StoreApi } from '../store.api';
 import { StoreContextService } from '../store-context.service';
 import { ComboBuilder } from './combo-builder';
@@ -171,6 +172,8 @@ import { PizzaBuilder } from './pizza-builder';
     .order .ui { font-family: var(--font-ui); }
     .order a.disabled { pointer-events: none; opacity: .45; }
     @media (max-width: 960px) { .order { position: static; max-width: none; } }
+    /* No celular as seções ficam na faixa "Cardápio" do header. */
+    @media (max-width: 720px) { .tabs { display: none; } .items { scroll-margin-top: 15rem; } }
   `
 })
 export class MenuPage implements OnInit {
@@ -183,7 +186,9 @@ export class MenuPage implements OnInit {
   protected readonly catalog = signal<UnitCatalog | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
-  protected readonly tab = signal<string>('');
+  private readonly sections = inject(MenuSectionsService);
+  /** Seção aberta, compartilhada com a faixa "Cardápio" do header mobile. */
+  protected readonly tab = this.sections.active;
   protected readonly pizza = signal<CatalogProduct | null>(null);
   protected readonly combo = signal<CatalogCombo | null>(null);
   protected readonly allProducts = computed(() => this.catalog()?.categories.flatMap(c => c.products) ?? []);
@@ -195,8 +200,7 @@ export class MenuPage implements OnInit {
       const catalog = await firstValueFrom(this.api.catalog(unit.id));
       this.catalog.set(catalog);
       this.context.refreshUnit(catalog.unit);
-      this.tab.set(catalog.combos.length ? 'combos' : catalog.categories[0]?.id ?? '');
-      if (catalog.categories.length && catalog.categories[0].products.some(p => p.type === 'Pizza')) this.tab.set(catalog.categories[0].id);
+      this.sections.useCatalog(catalog);
     } catch (e) {
       this.error.set(errorMessage(e));
     } finally {
