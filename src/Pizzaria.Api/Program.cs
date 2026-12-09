@@ -78,6 +78,10 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy(RateLimitPolicies.Auth, ctx => RateLimitPartition.GetFixedWindowLimiter(
         ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = authPermits, Window = TimeSpan.FromMinutes(1) }));
+    var zipPermits = config.GetValue("RateLimiting:ZipLookupPermitsPerMinute", 30);
+    o.AddPolicy(RateLimitPolicies.ZipLookup, ctx => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = zipPermits, Window = TimeSpan.FromMinutes(1) }));
     o.AddPolicy(RateLimitPolicies.Webhooks, ctx => RateLimitPartition.GetFixedWindowLimiter(
         ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = webhookPermits, Window = TimeSpan.FromMinutes(1) }));

@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -8,7 +8,7 @@ import { errorMessage } from '../../core/http-errors';
 import { Address, CustomerAddress, EligibleUnit, emptyAddress, FulfillmentType, UnitPublic } from '../../core/models';
 import { UiService } from '../../core/ui.service';
 import { addressLine } from '../../core/util';
-import { AddressForm, isAddressComplete } from '../../shared/address-form';
+import { AddressForm, isAddressComplete, ZipState } from '../../shared/address-form';
 import { StoreApi } from '../store.api';
 import { StoreContextService } from '../store-context.service';
 
@@ -56,11 +56,11 @@ import { StoreContextService } from '../store-context.service';
                 </div>
               }
               @if (savedId() === null) {
-                <form (ngSubmit)="searchDelivery()"><app-address-form [address]="address" /></form>
+                <form (ngSubmit)="searchDelivery()"><app-address-form [address]="address" [lookup]="true" [requireDelivery]="true" (stateChange)="zipState.set($event)" /></form>
               } @else {
                 <p class="muted">{{ line(address) }}</p>
               }
-              <button class="btn primary go" (click)="searchDelivery()" [disabled]="loading()">
+              <button class="btn primary go" (click)="searchDelivery()" [disabled]="loading() || !canSearch()">
                 Ver unidades que entregam
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
               </button>
@@ -179,11 +179,14 @@ import { StoreContextService } from '../store-context.service';
   `,
   styles: `
     .hero { position: relative; overflow: hidden; padding: 3rem 0 4rem; }
-    .hero-oven { position: absolute; top: -6rem; right: 0; width: 64%; height: calc(100% + 6rem); object-fit: cover; object-position: 50% 62%; opacity: .9; pointer-events: none;
-      -webkit-mask-image: radial-gradient(70% 78% at 72% 46%, #000 35%, rgba(0,0,0,.45) 68%, transparent 100%); mask-image: radial-gradient(70% 78% at 72% 46%, #000 35%, rgba(0,0,0,.45) 68%, transparent 100%); }
-    .hero-glow { position: absolute; left: 50%; bottom: -260px; width: 1100px; height: 620px; transform: translateX(-50%); pointer-events: none;
+    /* Forno, brilho e pizza ficam presos ao topo: trocar entrega/retirada só aumenta o cartão, sem mover o fundo. */
+    .hero-oven { position: absolute; top: -6rem; right: 0; width: 64%; height: 50rem; object-fit: cover; object-position: 50% 62%; opacity: .9; pointer-events: none;
+      -webkit-mask-image: radial-gradient(70% 78% at 72% 46%, #000 35%, rgba(0,0,0,.45) 68%, transparent 100%), linear-gradient(#000 70%, transparent);
+      mask-image: radial-gradient(70% 78% at 72% 46%, #000 35%, rgba(0,0,0,.45) 68%, transparent 100%), linear-gradient(#000 70%, transparent);
+      -webkit-mask-composite: source-in; mask-composite: intersect; }
+    .hero-glow { position: absolute; left: 50%; top: 21.5rem; width: 1100px; height: 620px; transform: translateX(-50%); pointer-events: none;
       background: radial-gradient(closest-side, rgba(255,91,35,.42), rgba(255,91,35,.10) 55%, rgba(18,15,13,0) 100%); }
-    .hero-grid { position: relative; display: flex; flex-wrap: wrap; gap: 3rem; align-items: center; }
+    .hero-grid { position: relative; display: flex; flex-wrap: wrap; gap: 3rem; align-items: flex-start; }
     .hero-copy { flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 1.5rem; }
     .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: .6rem; vertical-align: middle; }
     .display { margin: 0; font-size: clamp(3rem, 8vw, 6.5rem); line-height: .92; letter-spacing: -0.045em; font-stretch: 80%; }
@@ -264,6 +267,9 @@ export class HomePage implements OnInit {
   protected readonly eligible = signal<EligibleUnit[]>([]);
   protected readonly savedAddresses = signal<CustomerAddress[]>([]);
   protected readonly savedId = signal<string | null>(null);
+  /** Endereço novo: só procura unidades depois que o CEP foi aceito (ou a consulta caiu e o cliente digitou tudo). */
+  protected readonly zipState = signal<ZipState>('idle');
+  protected readonly canSearch = computed(() => this.savedId() !== null || this.zipState() === 'ok' || this.zipState() === 'manual');
   protected address: Address = this.context.deliveryAddress() ?? emptyAddress();
   protected readonly line = addressLine;
 
@@ -294,7 +300,10 @@ export class HomePage implements OnInit {
   useNew() { this.savedId.set(null); this.address = emptyAddress(); }
 
   async searchDelivery() {
-    if (!isAddressComplete(this.address)) { this.ui.error('Preencha o endereço completo (CEP, rua, número, bairro, cidade e UF).'); return; }
+    if (!isAddressComplete(this.address)) {
+      this.ui.error(this.address.street && !this.address.number ? 'Informe o número do endereço.' : 'Preencha o endereço completo (CEP, cidade, UF, bairro, rua e número).');
+      return;
+    }
     this.loading.set(true);
     try {
       const list = await firstValueFrom(this.api.deliveryUnits(this.address));

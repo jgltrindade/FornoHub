@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
+  ZipLookup,
   Address, CartRequest, CheckoutRequest, CustomerAddress, EligibleUnit, FulfillmentType, OrderDetail,
   OrderSummary, Paged, Quote, UnitCatalog, UnitPublic
 } from '../core/models';
@@ -15,6 +16,8 @@ export class StoreApi {
     const params = fulfillment ? new HttpParams().set('fulfillment', fulfillment) : undefined;
     return this.http.get<UnitPublic[]>(`${this.base}/units`, { params });
   }
+  /** CEP no corpo (não na URL): devolve o endereço e as unidades que entregam nele. */
+  zipLookup(zipCode: string) { return this.http.post<ZipLookup>(`${this.base}/units/zip-lookup`, { zipCode }); }
   deliveryUnits(address: Address) { return this.http.post<EligibleUnit[]>(`${this.base}/units/delivery-eligibility`, { address }); }
   catalog(unitId: string) { return this.http.get<UnitCatalog>(`${this.base}/units/${unitId}/catalog`); }
   quote(request: CartRequest) { return this.http.post<Quote>(`${this.base}/cart/quote`, request); }

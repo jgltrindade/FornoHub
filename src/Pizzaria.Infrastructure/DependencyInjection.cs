@@ -4,6 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Pizzaria.Application.Common;
 using Pizzaria.Application.Features.Auth;
+using Pizzaria.Application.Features.Storefront;
+using Pizzaria.Infrastructure.AddressLookup;
 using Pizzaria.Application.Payments;
 using Pizzaria.Infrastructure.Email;
 using Pizzaria.Infrastructure.Payments;
@@ -40,6 +42,19 @@ public static class DependencyInjection
         services.AddSingleton<FakePaymentGateway>();
         services.AddSingleton<IPaymentGateway>(sp => sp.GetRequiredService<FakePaymentGateway>());
         services.AddSingleton<IPaymentWebhookVerifier, FakeWebhookVerifier>();
+
+        // CEP: diretório fictício da demonstração (dev, testes ou seed demo) e ViaCEP (fora dos testes).
+        var demoZips = config.GetValue("AddressLookup:DemoDirectory", env.IsDevelopment() || env.IsEnvironment("Testing") || config.GetValue("Seed:DemoData", false));
+        var viaCep = config.GetValue("AddressLookup:UseViaCep", !env.IsEnvironment("Testing"));
+        services.AddHttpClient<ViaCepZipCodeLookup>(http =>
+        {
+            http.BaseAddress = new Uri(config.GetValue("AddressLookup:ViaCepBaseUrl", "https://viacep.com.br/")!);
+            http.Timeout = TimeSpan.FromSeconds(4);
+        });
+        services.AddScoped<IZipCodeLookup>(sp => new CompositeZipCodeLookup([
+            .. demoZips ? [new DemoZipCodeDirectory()] : Array.Empty<IZipCodeLookup>(),
+            .. viaCep ? [sp.GetRequiredService<ViaCepZipCodeLookup>()] : Array.Empty<IZipCodeLookup>()
+        ]));
 
         services.AddSingleton<DevMailbox>();
         if (env.IsDevelopment() || env.IsEnvironment("Testing"))

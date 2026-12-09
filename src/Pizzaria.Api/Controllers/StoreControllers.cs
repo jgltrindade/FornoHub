@@ -73,6 +73,11 @@ public sealed class UnitsController(StorefrontService store) : ApiControllerBase
     [HttpPost("delivery-eligibility")]
     public Task<IReadOnlyList<EligibleUnitDto>> DeliveryEligibility(DeliveryEligibilityRequest request, CancellationToken ct) =>
         store.FindDeliveryUnitsAsync(request, ct);
+
+    /// <summary>Endereço do CEP e unidades que entregam nele (CEP no corpo, não na URL). Limitado por IP: consulta um serviço externo.</summary>
+    [HttpPost("zip-lookup")]
+    [EnableRateLimiting(RateLimitPolicies.ZipLookup)]
+    public Task<ZipLookupDto> ZipLookup(ZipLookupRequest request, CancellationToken ct) => store.LookupZipAsync(request, ct);
 }
 
 [Route("api/v1/cart")]
@@ -173,4 +178,5 @@ public static class RateLimitPolicies
 {
     public const string Auth = "auth";
     public const string Webhooks = "webhooks";
+    public const string ZipLookup = "zip-lookup";
 }

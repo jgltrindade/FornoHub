@@ -40,7 +40,7 @@ import { StoreApi } from '../store.api';
         @if (editing()) {
           <div class="stack">
             <label class="field">Apelido<input [(ngModel)]="label" placeholder="Casa, Trabalho…"></label>
-            <app-address-form [address]="draft" />
+            <app-address-form [address]="draft" [lookup]="true" />
             <div class="row">
               <button class="btn primary" (click)="saveAddress()">Salvar endereço</button>
               <button class="btn ghost" (click)="editing.set(false)">Cancelar</button>

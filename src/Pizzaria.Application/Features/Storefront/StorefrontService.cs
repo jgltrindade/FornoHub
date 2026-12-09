@@ -6,7 +6,7 @@ using Pizzaria.Domain.Pricing;
 namespace Pizzaria.Application.Features.Storefront;
 
 /// <summary>Consultas públicas da loja: unidades, elegibilidade de entrega e cardápio por unidade.</summary>
-public sealed class StorefrontService(IAppDbContext db, UnitCatalogLoader loader, IPizzaPricingPolicy pricingPolicy, TimeProvider clock)
+public sealed class StorefrontService(IAppDbContext db, UnitCatalogLoader loader, IPizzaPricingPolicy pricingPolicy, TimeProvider clock, IZipCodeLookup zipLookup)
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
@@ -27,16 +27,35 @@ public sealed class StorefrontService(IAppDbContext db, UnitCatalogLoader loader
     }
 
     /// <summary>Unidades cujas áreas de entrega atendem o endereço (RF-029/RF-030).</summary>
-    public async Task<IReadOnlyList<EligibleUnitDto>> FindDeliveryUnitsAsync(DeliveryEligibilityRequest request, CancellationToken ct)
+    public Task<IReadOnlyList<EligibleUnitDto>> FindDeliveryUnitsAsync(DeliveryEligibilityRequest request, CancellationToken ct)
     {
         var address = request.Address.ToDomain();
+        return EligibleUnitsAsync(address.ZipCode, address.Neighborhood, ct);
+    }
+
+    /// <summary>
+    /// Consulta o CEP e já informa quem entrega nele: com o CEP encontrado e atendido, o cliente só completa
+    /// número, complemento e referência. Se a consulta estiver fora do ar, a elegibilidade usa só a faixa de CEP.
+    /// </summary>
+    public async Task<ZipLookupDto> LookupZipAsync(ZipLookupRequest request, CancellationToken ct)
+    {
+        var zip = Address.NormalizeZip(request.ZipCode);
+        var found = await zipLookup.FindAsync(zip, ct);
+        if (found.Status == ZipLookupStatus.NotFound) return new ZipLookupDto(zip, found.Status, null, []);
+        var a = found.Address;
+        var units = await EligibleUnitsAsync(zip, a?.Neighborhood, ct);
+        return new ZipLookupDto(zip, found.Status, a is null ? null : new ZipAddressDto(a.Street, a.Neighborhood, a.City, a.State), units);
+    }
+
+    private async Task<IReadOnlyList<EligibleUnitDto>> EligibleUnitsAsync(string? zipCode, string? neighborhood, CancellationToken ct)
+    {
         var units = await db.StoreUnits.AsNoTracking().Include(u => u.Hours).Include(u => u.DeliveryAreas)
             .Where(u => u.IsActive && u.OffersDelivery).ToListAsync(ct);
 
         var result = new List<EligibleUnitDto>();
         foreach (var unit in units.OrderBy(u => u.Name))
         {
-            var area = unit.DeliveryAreas.FirstOrDefault(a => a.Matches(address.ZipCode, address.Neighborhood));
+            var area = unit.DeliveryAreas.FirstOrDefault(a => a.Matches(zipCode, neighborhood));
             if (area is null) continue;
             result.Add(new EligibleUnitDto(
                 UnitPublicDto.From(unit, Now), area.Name, area.Fee ?? unit.DeliveryFee,

@@ -55,6 +55,12 @@ export interface UnitPublic {
   paymentMethods: PaymentMethod[]; hours: StoreHours[];
 }
 export interface EligibleUnit { unit: UnitPublic; areaName: string; deliveryFee: number; minimumOrderValue: number; estimatedMinutes: number; }
+/** Consulta de CEP: endereço (campos vazios quando a base não informa) e unidades que entregam. */
+export type ZipLookupStatus = 'Found' | 'NotFound' | 'Unavailable';
+export interface ZipLookup {
+  zipCode: string; status: ZipLookupStatus; units: EligibleUnit[];
+  address: { street: string; neighborhood: string; city: string; state: string } | null;
+}
 
 export interface CatalogAddon { id: string; name: string; description?: string; price: number; }
 export interface CatalogSize { id: string; name: string; description?: string; slices: number; diameterCm?: number; maxFlavors: number; }

@@ -197,6 +197,33 @@ route('POST', 'units/delivery-eligibility', ctx => {
   });
 });
 
+/** CEPs fictícios da "Cidade Demo" (os mesmos do diretório de demonstração do backend). */
+const DEMO_ZIPS: Record<string, [street: string, neighborhood: string]> = {
+  '99010000': ['Rua Fictícia das Oliveiras', 'Centro'],
+  '99010500': ['Rua Imaginária', 'Centro'],
+  '99010800': ['Avenida das Palmeiras', 'Centro'],
+  '99020000': ['Avenida Exemplo', 'Jardim das Flores'],
+  '99020450': ['Alameda dos Ipês', 'Jardim das Flores'],
+  '99030120': ['Travessa das Acácias', 'Vila Nova'],
+  '99040000': ['Estrada do Horto', 'Parque Distante']
+};
+route('POST', 'units/zip-lookup', ctx => {
+  const raw = String(ctx.body?.zipCode ?? '');
+  if (!/^\d{5}-?\d{3}$/.test(raw)) fail(400, 'Dados inválidos.', ['CEP inválido.']);
+  const zipCode = zipDigits(raw);
+  const entry = DEMO_ZIPS[zipCode];
+  if (!entry) return { zipCode, status: 'NotFound', address: null, units: [] };
+  const address = { street: entry[0], neighborhood: entry[1], city: 'Cidade Demo', state: 'SP' };
+  const units = db.units.filter(u => u.isActive && u.offersDelivery).flatMap((u): EligibleUnit[] => {
+    const area = matchArea(u, { ...address, zipCode, number: '' });
+    return area ? [{
+      unit: unitPublic(u), areaName: area.name, deliveryFee: area.fee ?? u.deliveryFee,
+      minimumOrderValue: area.minimumOrderValue ?? u.minimumOrderValue, estimatedMinutes: u.estimatedPrepMinutes + u.estimatedDeliveryMinutes
+    }] : [];
+  });
+  return { zipCode, status: 'Found', address, units };
+});
+
 // ---------------------------------------------------------------- catálogo por unidade
 
 function buildCatalog(unitId: string): UnitCatalog {
