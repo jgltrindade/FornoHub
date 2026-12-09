@@ -1,3 +1,4 @@
+import { CurrencyPipe } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -7,12 +8,13 @@ import { DEMO_MODE, resetDemo } from '../core/demo-mode';
 import { RealtimeService } from '../core/realtime.service';
 import { UiService } from '../core/ui.service';
 import { CartStore } from '../store/cart.store';
+import { CartTotalService } from '../store/cart-total.service';
 import { MenuSectionsService } from '../store/menu-sections.service';
 import { StoreContextService } from '../store/store-context.service';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, CurrencyPipe],
   template: `
     <header class="topbar">
       <div class="bar">
@@ -92,12 +94,14 @@ import { StoreContextService } from '../store/store-context.service';
     </header>
 
     @if (!auth.isStaff()) {
-      <a routerLink="/carrinho" class="fab" [class.has-items]="!cart.isEmpty()" [attr.aria-label]="'Carrinho, ' + cart.count() + (cart.count() === 1 ? ' item' : ' itens')">
+      <a routerLink="/carrinho" class="fab" [class.has-items]="!cart.isEmpty()" [attr.aria-label]="'Carrinho, ' + cart.count() + (cart.count() === 1 ? ' item' : ' itens') + (cartTotal.total() !== null ? ', ' + (cartTotal.total() | currency: 'BRL') : '')">
         <span class="fab-icon">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"></circle><circle cx="18" cy="20" r="1.4"></circle><path d="M2 3h3l2.6 12.2a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.5L22 7H6"></path></svg>
           @if (!cart.isEmpty()) { <span class="fab-badge" aria-hidden="true">{{ cart.count() }}</span> }
         </span>
-        @if (!cart.isEmpty()) { <span class="fab-label">Ver carrinho</span> }
+        @if (!cart.isEmpty()) {
+          @if (cartTotal.total(); as total) { <span class="fab-total">{{ total | currency: 'BRL' }}</span> } @else { <span>Ver carrinho</span> }
+        }
       </a>
     }
 
@@ -210,6 +214,7 @@ import { StoreContextService } from '../store/store-context.service';
         text-decoration: none; font-weight: 700; box-shadow: 0 14px 30px rgba(0,0,0,.55), 0 0 0 4px rgba(18,15,13,.85); }
       .fab.has-items { padding: 0 22px 0 18px; }
       .fab-icon { position: relative; display: inline-flex; }
+      .fab-total { font-family: var(--font-mono); font-weight: 600; }
       .fab-badge { position: absolute; top: -8px; right: -10px; min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 5px; border-radius: 999px;
         background: var(--coal); color: var(--flour); font: 700 11px/20px var(--font-mono); text-align: center; }
       main { padding-bottom: 5rem; }
@@ -243,6 +248,7 @@ export class Shell {
   protected readonly year = computed(() => new Date().getFullYear());
   protected readonly demo = DEMO_MODE;
   protected readonly menu = inject(MenuSectionsService);
+  protected readonly cartTotal = inject(CartTotalService);
   private readonly router = inject(Router);
   private readonly url = toSignal(this.router.events.pipe(filter(e => e instanceof NavigationEnd), map(e => e.urlAfterRedirects)),
     { initialValue: this.router.url });

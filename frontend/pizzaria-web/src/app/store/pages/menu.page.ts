@@ -35,9 +35,8 @@ import { PizzaBuilder } from './pizza-builder';
           }
 
           <nav class="tabs" aria-label="Categorias">
-            @if (c.combos.length) { <button [class.active]="tab() === 'combos'" (click)="tab.set('combos')">Combos</button> }
-            @for (cat of c.categories; track cat.id) {
-              <button [class.active]="tab() === cat.id" (click)="tab.set(cat.id)">{{ cat.name }}</button>
+            @for (sec of sections.sections(); track sec.id) {
+              <button [class.active]="tab() === sec.id" (click)="tab.set(sec.id)">{{ sec.name }}</button>
             }
           </nav>
 
@@ -72,7 +71,8 @@ import { PizzaBuilder } from './pizza-builder';
                               <div class="row between"><h3>{{ p.name }}</h3>
                                 <span class="price from">a partir de <span>{{ p.startingPrice | currency: 'BRL' }}</span></span></div>
                               @if (p.description) { <p class="muted">{{ p.description }}</p> }
-                              <p class="small muted">{{ sizesLine(p) }}@if (c.pizzaPricingRule) { <br>Regra de preço: {{ c.pizzaPricingRule }}. }</p>
+                              <p class="small muted sum">{{ sizesSummary(p) }}</p>
+                              <p class="small muted sizes">{{ sizesLine(p) }}@if (c.pizzaPricingRule) { <br>Regra de preço: {{ c.pizzaPricingRule }}. }</p>
                               @if (p.flavors.length) {
                                 <ul class="flavors">
                                   @for (f of p.flavors; track f.id) { <li>{{ f.name }}</li> }
@@ -166,6 +166,7 @@ import { PizzaBuilder } from './pizza-builder';
     .simple-end { gap: .75rem; flex-wrap: nowrap; }
     .plus { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font-size: 1.4rem; cursor: pointer; }
     .plus:hover { border-color: var(--brand); }
+    .sum { display: none; }
     .order { flex: 1 1 340px; max-width: 420px; position: sticky; top: 6.5rem; }
     .order .eyebrow-paper { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: #5f5750; }
     .order .tight { gap: .15rem; }
@@ -173,7 +174,26 @@ import { PizzaBuilder } from './pizza-builder';
     .order a.disabled { pointer-events: none; opacity: .45; }
     @media (max-width: 960px) { .order { position: static; max-width: none; } }
     /* No celular as seções ficam na faixa "Cardápio" do header. */
-    @media (max-width: 720px) { .tabs { display: none; } .items { scroll-margin-top: 15rem; } }
+    @media (max-width: 720px) {
+      .tabs { display: none; }
+      .items { scroll-margin-top: 15rem; gap: .75rem; }
+      .cat-title { font-size: 1.75rem; }
+      /* Cartões compactos: foto pequena ao lado do texto. */
+      .pizza-card, .combo { flex-wrap: nowrap; align-items: center; gap: .9rem; padding: .9rem; border-radius: 22px; }
+      .pizza-img { flex: none; width: 96px; height: 96px; max-width: none; box-shadow: none; border: 1px solid var(--line); }
+      .pizza-body { flex: 1 1 auto; gap: .3rem; }
+      .pizza-body h3 { font-size: 1.1rem; }
+      .pizza-body .between { flex-direction: column; align-items: flex-start; gap: .1rem; }
+      .pizza-body > p:not(.sum), .flavors { display: none; }
+      .pizza-body .sum { display: block; font-size: .82rem; }
+      .from, .from span { font-size: .85rem; }
+      .build { min-height: 44px; padding: 0 1rem; font-size: .9rem; margin-top: .2rem; }
+      .build svg { display: none; }
+      .combo-img { width: 96px; height: 96px; border-radius: 16px; }
+      .combo-body { gap: .25rem; }
+      .combo-body h3 { font-size: 1.05rem; }
+      .combo .foot { margin-top: .25rem; }
+    }
   `
 })
 export class MenuPage implements OnInit {
@@ -186,7 +206,7 @@ export class MenuPage implements OnInit {
   protected readonly catalog = signal<UnitCatalog | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
-  private readonly sections = inject(MenuSectionsService);
+  protected readonly sections = inject(MenuSectionsService);
   /** Seção aberta, compartilhada com a faixa "Cardápio" do header mobile. */
   protected readonly tab = this.sections.active;
   protected readonly pizza = signal<CatalogProduct | null>(null);
@@ -215,6 +235,14 @@ export class MenuPage implements OnInit {
 
   sizesLine(p: CatalogProduct) {
     return p.sizes.map(s => `${s.name} (${s.maxFlavors > 1 ? 'até ' + s.maxFlavors + ' sabores' : '1 sabor'})`).join(' · ');
+  }
+
+  /** Resumo curto para o cartão compacto do celular: "Até 3 sabores · P, M e G". */
+  sizesSummary(p: CatalogProduct) {
+    const max = Math.max(1, ...p.sizes.map(s => s.maxFlavors));
+    const initials = p.sizes.map(s => s.name.charAt(0).toUpperCase());
+    const list = initials.length > 1 ? initials.slice(0, -1).join(', ') + ' e ' + initials.at(-1) : initials.join('');
+    return (max > 1 ? `Até ${max} sabores` : '1 sabor') + (list ? ` · ${list}` : '');
   }
 
   openCombo(combo: CatalogCombo) {

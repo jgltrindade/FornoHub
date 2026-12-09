@@ -10,7 +10,7 @@ import { addressLine, newId } from '../../core/util';
 import { CartStore } from '../cart.store';
 import { StoreApi } from '../store.api';
 import { StoreContextService } from '../store-context.service';
-import { buildCartRequest } from './cart.page';
+import { buildCartRequest } from '../cart-request';
 
 /** Revisão final e envio do pedido. O backend revalida tudo e define o valor final (RF-055). */
 @Component({

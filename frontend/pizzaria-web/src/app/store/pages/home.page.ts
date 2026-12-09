@@ -1,7 +1,7 @@
 import { CurrencyPipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { errorMessage } from '../../core/http-errors';
@@ -15,16 +15,24 @@ import { StoreContextService } from '../store-context.service';
 /** Início do fluxo de compra: modalidade (entrega/retirada) e seleção da unidade (RF-027 a RF-030). */
 @Component({
   selector: 'app-home-page',
-  imports: [FormsModule, CurrencyPipe, AddressForm],
+  imports: [FormsModule, CurrencyPipe, AddressForm, RouterLink],
   template: `
     <section class="hero">
       <img src="img/forno-chamas.jpg" alt="" aria-hidden="true" class="hero-oven">
       <div aria-hidden="true" class="hero-glow"></div>
       <div class="container hero-grid">
         <div class="hero-copy">
-          <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Pedidos online · entrega ou retirada</p>
-          <h1 class="display">Do forno <em class="serif">direto</em> pra sua mesa.</h1>
-          <p class="lead">Escolha entrega ou retirada, a unidade mais perto e monte a pizza do seu jeito. O preço é calculado na hora e você acompanha o pedido ao vivo.</p>
+          @if (context.isReady() && context.unit(); as unit) {
+            <p class="eyebrow"><span class="live-dot" [class.off]="!unit.isOpenNow" aria-hidden="true"></span>{{ unit.name }} · {{ unit.isOpenNow ? 'aberta agora' : 'fechada no momento' }}</p>
+            <h1 class="display">Do forno <em class="serif">direto</em> pra sua mesa.</h1>
+            <p class="lead">Monte a pizza do seu jeito, com o preço calculado na hora, e acompanhe o pedido ao vivo.</p>
+            <a routerLink="/cardapio" class="btn resume">Ver cardápio da {{ unit.name }}
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+          } @else {
+            <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Pedidos online · entrega ou retirada</p>
+            <h1 class="display">Do forno <em class="serif">direto</em> pra sua mesa.</h1>
+            <p class="lead">Escolha entrega ou retirada, a unidade mais perto e monte a pizza do seu jeito. O preço é calculado na hora e você acompanha o pedido ao vivo.</p>
+          }
 
           <div class="mode-card stack">
             <div class="segmented" role="radiogroup" aria-label="Modalidade">
@@ -179,6 +187,10 @@ import { StoreContextService } from '../store-context.service';
     .hero-copy { flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 1.5rem; }
     .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: .6rem; vertical-align: middle; }
     .display { margin: 0; font-size: clamp(3rem, 8vw, 6.5rem); line-height: .92; letter-spacing: -0.045em; font-stretch: 80%; }
+    .live-dot.off { background: var(--faint); }
+    .resume { align-self: flex-start; min-height: 52px; padding: 0 1.5rem; gap: .6rem; border-color: var(--flour); background: var(--flour); color: var(--coal); font-weight: 700; }
+    .resume:hover { background: #fff; color: var(--coal); }
+    @media (max-width: 720px) { .resume { align-self: stretch; justify-content: center; } }
     .lead { margin: 0; max-width: 520px; font-size: 1.15rem; color: var(--muted); }
     .mode-card { max-width: 600px; padding: 1.1rem; background: rgba(27, 23, 20, .92); border: 1px solid var(--line); border-radius: 24px; }
     .segmented { display: flex; gap: 4px; padding: 4px; background: var(--coal); border-radius: 999px; }
@@ -240,7 +252,7 @@ import { StoreContextService } from '../store-context.service';
 })
 export class HomePage implements OnInit {
   private readonly api = inject(StoreApi);
-  private readonly context = inject(StoreContextService);
+  protected readonly context = inject(StoreContextService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly ui = inject(UiService);

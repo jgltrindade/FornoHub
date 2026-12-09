@@ -5,26 +5,13 @@ import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { errorMessages } from '../../core/http-errors';
-import { CartRequest, FULFILLMENT_LABEL, Quote } from '../../core/models';
+import { FULFILLMENT_LABEL, Quote } from '../../core/models';
 import { UiService } from '../../core/ui.service';
 import { CartStore } from '../cart.store';
 import { StoreApi } from '../store.api';
 import { StoreContextService } from '../store-context.service';
+import { buildCartRequest } from '../cart-request';
 
-/** Monta a requisição de cotação/checkout a partir do contexto e do carrinho. */
-export function buildCartRequest(context: StoreContextService, cart: CartStore): CartRequest | null {
-  const unit = context.unit();
-  const fulfillment = context.fulfillment();
-  if (!unit || !fulfillment) return null;
-  return {
-    storeUnitId: unit.id,
-    fulfillmentType: fulfillment,
-    deliveryAddress: fulfillment === 'Delivery' && !context.customerAddressId() ? context.deliveryAddress() : null,
-    customerAddressId: fulfillment === 'Delivery' ? context.customerAddressId() : null,
-    couponCode: cart.couponCode(),
-    items: cart.toItems()
-  };
-}
 
 /** Carrinho: valores sempre recalculados pelo backend (RN-012). */
 @Component({

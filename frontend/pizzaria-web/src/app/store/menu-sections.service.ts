@@ -37,10 +37,11 @@ export class MenuSectionsService {
 
   /** Atualiza as seções a partir do catálogo e mantém a seção aberta, se ainda existir. */
   useCatalog(catalog: UnitCatalog) {
-    const sections: MenuSection[] = [
-      ...(catalog.combos.length ? [{ id: 'combos', name: 'Combos' }] : []),
-      ...catalog.categories.map(c => ({ id: c.id, name: c.name }))
-    ];
+    const categories = catalog.categories.map(c => ({ id: c.id, name: c.name }));
+    const combos = catalog.combos.length ? [{ id: 'combos', name: 'Combos' }] : [];
+    // Pizzas abrem a lista; Combos vêm logo depois (mesma ordem do header mobile e das abas).
+    const pizzasFirst = catalog.categories[0]?.products.some(p => p.type === 'Pizza') ?? false;
+    const sections: MenuSection[] = pizzasFirst ? [categories[0], ...combos, ...categories.slice(1)] : [...combos, ...categories];
     this.sections.set(sections);
     if (!sections.some(s => s.id === this.active())) this.active.set(defaultSection(catalog));
   }
