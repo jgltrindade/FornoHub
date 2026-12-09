@@ -77,7 +77,7 @@ public static class Http
 
     public static object Address(string neighborhood, string zip) => new
     {
-        street = "Rua de Teste", number = "10", neighborhood, city = "Cidade Demo", state = "SP", zipCode = zip
+        street = "Rua de Teste", number = "10", neighborhood, city = "Florianópolis", state = "SC", zipCode = zip
     };
 
     public static async Task<JsonElement> CheckoutAsync(this HttpClient client, object request) =>

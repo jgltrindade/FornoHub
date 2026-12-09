@@ -34,39 +34,3 @@ public sealed class ViaCepZipCodeLookup(HttpClient http, ILogger<ViaCepZipCodeLo
         }
     }
 }
-
-/// <summary>CEPs fictícios da "Cidade Demo", usados pelo seed de demonstração (não existem na base dos Correios).</summary>
-public sealed class DemoZipCodeDirectory : IZipCodeLookup
-{
-    private static readonly Dictionary<string, (string Street, string Neighborhood)> Entries = new()
-    {
-        ["99010000"] = ("Rua Fictícia das Oliveiras", "Centro"),
-        ["99010500"] = ("Rua Imaginária", "Centro"),
-        ["99010800"] = ("Avenida das Palmeiras", "Centro"),
-        ["99020000"] = ("Avenida Exemplo", "Jardim das Flores"),
-        ["99020450"] = ("Alameda dos Ipês", "Jardim das Flores"),
-        ["99030120"] = ("Travessa das Acácias", "Vila Nova"),
-        ["99040000"] = ("Estrada do Horto", "Parque Distante")
-    };
-
-    public Task<ZipCodeResult> FindAsync(string zipCode, CancellationToken ct) =>
-        Task.FromResult(Entries.TryGetValue(zipCode, out var e)
-            ? new ZipCodeResult(ZipLookupStatus.Found, new ZipCodeAddress(zipCode, e.Street, e.Neighborhood, "Cidade Demo", "SP"))
-            : ZipCodeResult.NotFound);
-}
-
-/// <summary>Tenta cada fonte em ordem: a primeira que encontrar vence; se alguma falhou e nenhuma achou, Unavailable.</summary>
-public sealed class CompositeZipCodeLookup(IReadOnlyList<IZipCodeLookup> sources) : IZipCodeLookup
-{
-    public async Task<ZipCodeResult> FindAsync(string zipCode, CancellationToken ct)
-    {
-        var unavailable = false;
-        foreach (var source in sources)
-        {
-            var result = await source.FindAsync(zipCode, ct);
-            if (result.Status == ZipLookupStatus.Found) return result;
-            unavailable |= result.Status == ZipLookupStatus.Unavailable;
-        }
-        return unavailable ? ZipCodeResult.Unavailable : ZipCodeResult.NotFound;
-    }
-}

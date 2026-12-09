@@ -37,7 +37,7 @@ public sealed class DbSeeder(AppDbContext db, IPasswordHasher hasher, TimeProvid
         var centro = new StoreUnit
         {
             Name = "Unidade Centro", Code = "CENTRO", Phone = "(00) 0000-0001", CreatedAt = now,
-            Address = new Address { Street = "Rua Fictícia das Oliveiras", Number = "100", Neighborhood = "Centro", City = "Cidade Demo", State = "SP", ZipCode = "99010000" },
+            Address = new Address { Street = "Rua Esteves Júnior", Number = "120", Neighborhood = "Centro", City = "Florianópolis", State = "SC", ZipCode = "88015130" },
             DeliveryFee = 6m, MinimumOrderValue = 30m, EstimatedPrepMinutes = 25, EstimatedDeliveryMinutes = 20,
             AcceptsOnlinePayment = true, AcceptsCashOnSite = true, AcceptsCardOnSite = true
         };
@@ -45,14 +45,16 @@ public sealed class DbSeeder(AppDbContext db, IPasswordHasher hasher, TimeProvid
         centro.Hours.AddRange(Enum.GetValues<DayOfWeek>().Select(d => new StoreHours
             { StoreUnitId = centro.Id, DayOfWeek = d, OpenTime = TimeOnly.MinValue, CloseTime = TimeOnly.MinValue }));
         centro.DeliveryAreas.AddRange([
-            new DeliveryArea { StoreUnitId = centro.Id, Name = "Centro (faixa de CEP)", Neighborhood = "Centro", ZipCodeStart = "99010000", ZipCodeEnd = "99019999", Fee = 5m },
-            new DeliveryArea { StoreUnitId = centro.Id, Name = "Vila Nova", Neighborhood = "Vila Nova", Fee = 9m, MinimumOrderValue = 40m }
+            // Áreas reais do centro de Florianópolis (lojas fictícias): bairro ou faixa de CEP.
+            new DeliveryArea { StoreUnitId = centro.Id, Name = "Centro (faixa de CEP)", Neighborhood = "Centro", ZipCodeStart = "88010000", ZipCodeEnd = "88015999", Fee = 5m },
+            new DeliveryArea { StoreUnitId = centro.Id, Name = "José Mendes", Neighborhood = "José Mendes", Fee = 7m },
+            new DeliveryArea { StoreUnitId = centro.Id, Name = "Agronômica", Neighborhood = "Agronômica", Fee = 9m, MinimumOrderValue = 40m }
         ]);
 
         var filial = new StoreUnit
         {
             Name = "Unidade Filial", Code = "FILIAL", Phone = "(00) 0000-0002", CreatedAt = now,
-            Address = new Address { Street = "Avenida Exemplo", Number = "2000", Neighborhood = "Jardim das Flores", City = "Cidade Demo", State = "SP", ZipCode = "99020000" },
+            Address = new Address { Street = "Rua Lauro Linhares", Number = "1288", Neighborhood = "Trindade", City = "Florianópolis", State = "SC", ZipCode = "88036002" },
             DeliveryFee = 8m, MinimumOrderValue = 40m, EstimatedPrepMinutes = 30, EstimatedDeliveryMinutes = 25,
             AcceptsOnlinePayment = true, AcceptsCashOnSite = true, AcceptsCardOnSite = false
         };
@@ -62,8 +64,8 @@ public sealed class DbSeeder(AppDbContext db, IPasswordHasher hasher, TimeProvid
             IsClosed = d == DayOfWeek.Monday
         }));
         filial.DeliveryAreas.AddRange([
-            new DeliveryArea { StoreUnitId = filial.Id, Name = "Jardim das Flores (faixa de CEP)", Neighborhood = "Jardim das Flores", ZipCodeStart = "99020000", ZipCodeEnd = "99029999", Fee = 7m },
-            new DeliveryArea { StoreUnitId = filial.Id, Name = "Vila Nova", Neighborhood = "Vila Nova", Fee = 6m }
+            new DeliveryArea { StoreUnitId = filial.Id, Name = "Trindade (faixa de CEP)", Neighborhood = "Trindade", ZipCodeStart = "88036000", ZipCodeEnd = "88036999", Fee = 7m },
+            new DeliveryArea { StoreUnitId = filial.Id, Name = "Agronômica", Neighborhood = "Agronômica", Fee = 6m }
         ]);
         db.StoreUnits.AddRange(centro, filial);
 
@@ -214,7 +216,7 @@ public sealed class DbSeeder(AppDbContext db, IPasswordHasher hasher, TimeProvid
         cliente.Addresses.Add(new CustomerAddress
         {
             UserId = cliente.Id, Label = "Casa", CreatedAt = now,
-            Address = new Address { Street = "Rua Imaginária", Number = "42", Neighborhood = "Centro", City = "Cidade Demo", State = "SP", ZipCode = "99010500" }
+            Address = new Address { Street = "Rua Felipe Schmidt", Number = "515", Neighborhood = "Centro", City = "Florianópolis", State = "SC", ZipCode = "88010001" }
         });
         NewUser("Cliente Demo 2", "cliente2@fornohub.local", UserRole.Customer);
 

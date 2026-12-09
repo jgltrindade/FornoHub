@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { HttpErrorResponse, HttpInterceptorFn, HttpParams, HttpRequest, HttpResponse } from '@angular/common/http';
-import { mergeMap, of, Subject, throwError, timer } from 'rxjs';
+import { catchError, from, map, mergeMap, of, Subject, throwError, timer } from 'rxjs';
 import type { OrderEvent, OrderEventType } from '../core/realtime.service';
 import {
   Address, AuthResponse, CartItemRequest, CartRequest, CatalogCombo, CatalogProduct, CurrentUser, DayOfWeek, EligibleUnit,
@@ -88,18 +88,26 @@ function dispatch(req: HttpRequest<unknown>): unknown {
 
 export const demoBackendInterceptor: HttpInterceptorFn = (req, next) => {
   if (!req.url.startsWith('/api/')) return next(req);
+  const toError = (e: unknown) => {
+    const err = e instanceof DemoError ? e : new DemoError(500, 'Erro inesperado na demonstração.');
+    if (!(e instanceof DemoError)) console.error(e);
+    return throwError(() => new HttpErrorResponse({
+      status: err.status, url: req.url, statusText: err.title,
+      error: { title: err.title, status: err.status, ...(err.errors?.length ? { errors: err.errors } : {}) }
+    }));
+  };
   return timer(120 + Math.random() * 180).pipe(mergeMap(() => {
     try {
-      const body = dispatch(req);
-      if (req.method !== 'GET') saveDb(db);
-      return of(new HttpResponse({ status: body === undefined ? 204 : 200, body: body ?? null, url: req.url }));
+      // Rotas podem ser assíncronas (ex.: consulta de CEP no ViaCEP).
+      const out = dispatch(req);
+      return (out instanceof Promise ? from(out) : of(out)).pipe(
+        map(body => {
+          if (req.method !== 'GET') saveDb(db);
+          return new HttpResponse({ status: body === undefined ? 204 : 200, body: body ?? null, url: req.url });
+        }),
+        catchError(toError));
     } catch (e) {
-      const err = e instanceof DemoError ? e : new DemoError(500, 'Erro inesperado na demonstração.');
-      if (!(e instanceof DemoError)) console.error(e);
-      return throwError(() => new HttpErrorResponse({
-        status: err.status, url: req.url, statusText: err.title,
-        error: { title: err.title, status: err.status, ...(err.errors?.length ? { errors: err.errors } : {}) }
-      }));
+      return toError(e);
     }
   }));
 };
@@ -197,31 +205,38 @@ route('POST', 'units/delivery-eligibility', ctx => {
   });
 });
 
-/** CEPs fictícios da "Cidade Demo" (os mesmos do diretório de demonstração do backend). */
-const DEMO_ZIPS: Record<string, [street: string, neighborhood: string]> = {
-  '99010000': ['Rua Fictícia das Oliveiras', 'Centro'],
-  '99010500': ['Rua Imaginária', 'Centro'],
-  '99010800': ['Avenida das Palmeiras', 'Centro'],
-  '99020000': ['Avenida Exemplo', 'Jardim das Flores'],
-  '99020450': ['Alameda dos Ipês', 'Jardim das Flores'],
-  '99030120': ['Travessa das Acácias', 'Vila Nova'],
-  '99040000': ['Estrada do Horto', 'Parque Distante']
-};
-route('POST', 'units/zip-lookup', ctx => {
+/**
+ * CEP real: a demonstração (sem servidor) consulta o ViaCEP direto do navegador, como o backend faz.
+ * Fora do ar ou lento: Unavailable, e a elegibilidade usa só a faixa de CEP.
+ */
+route('POST', 'units/zip-lookup', async ctx => {
   const raw = String(ctx.body?.zipCode ?? '');
   if (!/^\d{5}-?\d{3}$/.test(raw)) fail(400, 'Dados inválidos.', ['CEP inválido.']);
   const zipCode = zipDigits(raw);
-  const entry = DEMO_ZIPS[zipCode];
-  if (!entry) return { zipCode, status: 'NotFound', address: null, units: [] };
-  const address = { street: entry[0], neighborhood: entry[1], city: 'Cidade Demo', state: 'SP' };
+  let status: 'Found' | 'NotFound' | 'Unavailable' = 'Unavailable';
+  let address: { street: string; neighborhood: string; city: string; state: string } | null = null;
+  try {
+    const res = await fetch(`https://viacep.com.br/ws/${zipCode}/json/`, { signal: AbortSignal.timeout(4000) });
+    if (res.status === 400) status = 'NotFound';
+    else if (res.ok) {
+      const j = await res.json();
+      if (j?.erro) status = 'NotFound';
+      else {
+        status = 'Found';
+        address = { street: (j.logradouro ?? '').trim(), neighborhood: (j.bairro ?? '').trim(), city: (j.localidade ?? '').trim(), state: (j.uf ?? '').trim().toUpperCase() };
+      }
+    }
+  } catch { status = 'Unavailable'; }
+  if (status === 'NotFound') return { zipCode, status, address: null, units: [] };
+  const target = { street: '', number: '', neighborhood: address?.neighborhood ?? '', city: '', state: '', zipCode };
   const units = db.units.filter(u => u.isActive && u.offersDelivery).flatMap((u): EligibleUnit[] => {
-    const area = matchArea(u, { ...address, zipCode, number: '' });
+    const area = matchArea(u, target);
     return area ? [{
       unit: unitPublic(u), areaName: area.name, deliveryFee: area.fee ?? u.deliveryFee,
       minimumOrderValue: area.minimumOrderValue ?? u.minimumOrderValue, estimatedMinutes: u.estimatedPrepMinutes + u.estimatedDeliveryMinutes
     }] : [];
   });
-  return { zipCode, status: 'Found', address, units };
+  return { zipCode, status, address, units };
 });
 
 // ---------------------------------------------------------------- catálogo por unidade
@@ -1310,9 +1325,10 @@ function seedWithOrders(): DemoDb {
     ({ kind: 'Combo', comboId: 'combo-familia', flavorIds: [], addonIds: [], quantity: 1, comboPizzas: [{ comboItemId: 'ci-familia-pizza', flavorIds, crustId }] });
   const dupla = (a: string[], b: string[]): CartItemRequest =>
     ({ kind: 'Combo', comboId: 'combo-dupla', flavorIds: [], addonIds: [], quantity: 1, comboPizzas: [{ comboItemId: 'ci-dupla-pizza', flavorIds: a }, { comboItemId: 'ci-dupla-pizza', flavorIds: b }] });
-  const centroAddr: Address = { street: 'Rua Imaginária', number: '42', complement: '', neighborhood: 'Centro', city: 'Cidade Demo', state: 'SP', zipCode: '99010500', reference: '' };
-  const vilaAddr: Address = { street: 'Travessa das Acácias', number: '15', complement: 'Casa 2', neighborhood: 'Vila Nova', city: 'Cidade Demo', state: 'SP', zipCode: '99030120', reference: '' };
-  const jardimAddr: Address = { street: 'Alameda dos Ipês', number: '310', complement: '', neighborhood: 'Jardim das Flores', city: 'Cidade Demo', state: 'SP', zipCode: '99020450', reference: '' };
+  // Ruas e CEPs reais do centro de Florianópolis; números e moradores fictícios.
+  const centroAddr: Address = { street: 'Rua Felipe Schmidt', number: '515', complement: '', neighborhood: 'Centro', city: 'Florianópolis', state: 'SC', zipCode: '88010001', reference: '' };
+  const vilaAddr: Address = { street: 'Rua Silva Jardim', number: '1240', complement: 'Casa 2', neighborhood: 'José Mendes', city: 'Florianópolis', state: 'SC', zipCode: '88020281', reference: '' };
+  const jardimAddr: Address = { street: 'Rua Lauro Linhares', number: '780', complement: '', neighborhood: 'Trindade', city: 'Florianópolis', state: 'SC', zipCode: '88036001', reference: '' };
 
   interface Sample { unit: string; f: FulfillmentType; who: string; items: CartItemRequest[]; method: PaymentMethod; ago: number; status: OrderStatus; addr?: Address; coupon?: string; }
   const H = 60, D = 24 * H;

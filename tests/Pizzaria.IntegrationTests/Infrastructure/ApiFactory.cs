@@ -11,6 +11,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Time.Testing;
+using Pizzaria.Application.Features.Storefront;
 using Pizzaria.Infrastructure.Persistence;
 
 namespace Pizzaria.IntegrationTests.Infrastructure;
@@ -55,6 +56,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.AddDbContext<AppDbContext>((sp, o) => o
                 .UseSqlite(_connection, s => s.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery))
                 .AddInterceptors(sp.GetRequiredService<AuditSaveChangesInterceptor>()));
+            services.RemoveAll<IZipCodeLookup>();
+            services.AddSingleton<IZipCodeLookup, FakeZipCodeLookup>();
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Clock);
         });

@@ -47,7 +47,7 @@ type AutoField = 'street' | 'neighborhood' | 'city' | 'state';
           @default { Digite o CEP: cidade, bairro e rua são preenchidos automaticamente. }
         }
         @if (demo && (state() === 'idle' || state() === 'notfound')) {
-          <span class="demo-hint">Demonstração: experimente 99010-500 (Centro), 99030-120 (Vila Nova) ou 99040-000 (fora da área).</span>
+          <span class="demo-hint">Demonstração com CEPs reais do centro de Florianópolis: 88010-001 (Centro), 88025-053 (Agronômica, duas unidades), 88036-002 (Trindade) ou 88062-000 (Lagoa, fora da área).</span>
         }
       </p>
     }

@@ -13,7 +13,7 @@ public sealed record ZipCodeResult(ZipLookupStatus Status, ZipCodeAddress? Addre
     public static readonly ZipCodeResult Unavailable = new(ZipLookupStatus.Unavailable, null);
 }
 
-/// <summary>Consulta de CEP (ViaCEP em produção; diretório fictício na demonstração).</summary>
+/// <summary>Consulta de CEP (ViaCEP).</summary>
 public interface IZipCodeLookup
 {
     /// <param name="zipCode">CEP com 8 dígitos, sem máscara.</param>

@@ -89,11 +89,11 @@ public class CatalogByUnitTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Delivery_eligibility_lists_units_serving_the_address()
     {
         var client = factory.CreateClient();
-        var both = await (await client.PostJsonAsync("/api/v1/units/delivery-eligibility", new { address = Http.Address("Vila Nova", "99500000") }))
+        var both = await (await client.PostJsonAsync("/api/v1/units/delivery-eligibility", new { address = Http.Address("Agronômica", "88025000") }))
             .ReadJsonAsync(HttpStatusCode.OK);
         Assert.Equal(2, both.GetArrayLength());
 
-        var one = await (await client.PostJsonAsync("/api/v1/units/delivery-eligibility", new { address = Http.Address("Bairro Qualquer", "99015000") }))
+        var one = await (await client.PostJsonAsync("/api/v1/units/delivery-eligibility", new { address = Http.Address("Bairro Qualquer", "88012000") }))
             .ReadJsonAsync(HttpStatusCode.OK);
         Assert.Equal("Unidade Centro", Assert.Single(one.EnumerateArray()).GetProperty("unit").Str("name"));
 

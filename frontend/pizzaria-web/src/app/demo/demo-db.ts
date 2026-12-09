@@ -9,7 +9,8 @@ import { AuditLog, DeliveryArea, PromotionAdmin, Size } from '../admin/admin.mod
  */
 export const DEMO_PASSWORD = 'Demo@12345';
 const STORAGE_KEY = 'fornohub.demo.db';
-const VERSION = 1;
+// 2: unidades e áreas de entrega reais no centro de Florianópolis (CEPs reais via ViaCEP).
+const VERSION = 2;
 
 export interface UnitRec {
   id: string; name: string; code: string; phone: string; address: Address; timeZoneId: string; isActive: boolean;
@@ -77,25 +78,27 @@ export function seedDb(now = new Date()): DemoDb {
 
   const centro: UnitRec = {
     id: 'unit-centro', name: 'Unidade Centro', code: 'CENTRO', phone: '(00) 0000-0001', timeZoneId: 'America/Sao_Paulo', isActive: true,
-    address: { street: 'Rua Fictícia das Oliveiras', number: '100', neighborhood: 'Centro', city: 'Cidade Demo', state: 'SP', zipCode: '99010000' },
+    address: { street: 'Rua Esteves Júnior', number: '120', neighborhood: 'Centro', city: 'Florianópolis', state: 'SC', zipCode: '88015130' },
     isAcceptingOrders: true, offersDelivery: true, offersPickup: true, deliveryFee: 6, minimumOrderValue: 30,
     estimatedPrepMinutes: 25, estimatedDeliveryMinutes: 20, acceptsOnlinePayment: true, acceptsCashOnSite: true, acceptsCardOnSite: true,
     // Centro: 24h para facilitar a demonstração (abertura == fechamento).
     hours: ALL_DAYS.map(d => ({ dayOfWeek: d, openTime: '00:00', closeTime: '00:00', isClosed: false })),
     deliveryAreas: [
-      { id: 'area-centro-cep', name: 'Centro (faixa de CEP)', neighborhood: 'Centro', zipCodeStart: '99010000', zipCodeEnd: '99019999', fee: 5, minimumOrderValue: null, isActive: true },
-      { id: 'area-centro-vila', name: 'Vila Nova', neighborhood: 'Vila Nova', zipCodeStart: null, zipCodeEnd: null, fee: 9, minimumOrderValue: 40, isActive: true }
+      // Áreas reais do centro de Florianópolis (lojas fictícias): bairro ou faixa de CEP.
+      { id: 'area-centro-cep', name: 'Centro (faixa de CEP)', neighborhood: 'Centro', zipCodeStart: '88010000', zipCodeEnd: '88015999', fee: 5, minimumOrderValue: null, isActive: true },
+      { id: 'area-centro-josemendes', name: 'José Mendes', neighborhood: 'José Mendes', zipCodeStart: null, zipCodeEnd: null, fee: 7, minimumOrderValue: null, isActive: true },
+      { id: 'area-centro-agronomica', name: 'Agronômica', neighborhood: 'Agronômica', zipCodeStart: null, zipCodeEnd: null, fee: 9, minimumOrderValue: 40, isActive: true }
     ]
   };
   const filial: UnitRec = {
     id: 'unit-filial', name: 'Unidade Filial', code: 'FILIAL', phone: '(00) 0000-0002', timeZoneId: 'America/Sao_Paulo', isActive: true,
-    address: { street: 'Avenida Exemplo', number: '2000', neighborhood: 'Jardim das Flores', city: 'Cidade Demo', state: 'SP', zipCode: '99020000' },
+    address: { street: 'Rua Lauro Linhares', number: '1288', neighborhood: 'Trindade', city: 'Florianópolis', state: 'SC', zipCode: '88036002' },
     isAcceptingOrders: true, offersDelivery: true, offersPickup: true, deliveryFee: 8, minimumOrderValue: 40,
     estimatedPrepMinutes: 30, estimatedDeliveryMinutes: 25, acceptsOnlinePayment: true, acceptsCashOnSite: true, acceptsCardOnSite: false,
     hours: ALL_DAYS.map(d => ({ dayOfWeek: d, openTime: '11:00', closeTime: '23:00', isClosed: d === 'Monday' })),
     deliveryAreas: [
-      { id: 'area-filial-cep', name: 'Jardim das Flores (faixa de CEP)', neighborhood: 'Jardim das Flores', zipCodeStart: '99020000', zipCodeEnd: '99029999', fee: 7, minimumOrderValue: null, isActive: true },
-      { id: 'area-filial-vila', name: 'Vila Nova', neighborhood: 'Vila Nova', zipCodeStart: null, zipCodeEnd: null, fee: 6, minimumOrderValue: null, isActive: true }
+      { id: 'area-filial-cep', name: 'Trindade (faixa de CEP)', neighborhood: 'Trindade', zipCodeStart: '88036000', zipCodeEnd: '88036999', fee: 7, minimumOrderValue: null, isActive: true },
+      { id: 'area-filial-agronomica', name: 'Agronômica', neighborhood: 'Agronômica', zipCodeStart: null, zipCodeEnd: null, fee: 6, minimumOrderValue: null, isActive: true }
     ]
   };
 
@@ -227,7 +230,7 @@ export function seedDb(now = new Date()): DemoDb {
   ];
   const addresses: AddressRec[] = [{
     id: 'addr-casa', userId: 'user-cliente', label: 'Casa',
-    address: { street: 'Rua Imaginária', number: '42', complement: '', neighborhood: 'Centro', city: 'Cidade Demo', state: 'SP', zipCode: '99010500', reference: '' }
+    address: { street: 'Rua Felipe Schmidt', number: '515', complement: '', neighborhood: 'Centro', city: 'Florianópolis', state: 'SC', zipCode: '88010001', reference: '' }
   }];
 
   return {

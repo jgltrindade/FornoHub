@@ -106,7 +106,7 @@ Todos com a senha `Demo@12345`, criada pelo seed **apenas** quando `Seed:DemoDat
 | cliente@fornohub.local | Cliente (com endereço salvo) | — |
 | cliente2@fornohub.local | Cliente | — |
 
-Dados de exemplo: Unidade Centro (aberta 24h para facilitar a demonstração, todas as formas de pagamento) e Unidade Filial (11h–23h, fechada às segundas, sem cartão na entrega, preços ~10% maiores). Cupom `BEMVINDO10` (10%, pedido mínimo R$ 50), promoção automática "Bebidas 15% na Filial" e cupom expirado `NATAL2025`. Para entrega, use CEPs `99010-000` a `99019-999` (Centro), `99020-000` a `99029-999` (Filial) ou o bairro "Vila Nova" (atendido pelas duas).
+Dados de exemplo: Unidade Centro (aberta 24h para facilitar a demonstração, todas as formas de pagamento) e Unidade Filial (11h–23h, fechada às segundas, sem cartão na entrega, preços ~10% maiores). Cupom `BEMVINDO10` (10%, pedido mínimo R$ 50), promoção automática "Bebidas 15% na Filial" e cupom expirado `NATAL2025`. As lojas são fictícias, mas ficam em ruas reais do centro de Florianópolis, e o CEP é consultado no [ViaCEP](https://viacep.com.br) (endereço preenchido automaticamente). Áreas de entrega: Unidade Centro atende Centro (CEPs `88010-000` a `88015-999`), José Mendes e Agronômica; Unidade Filial atende Trindade (`88036-xxx`) e Agronômica. Para testar: `88010-001` (Centro), `88025-053` (Agronômica, as duas unidades), `88036-002` (Trindade) e `88062-000` (Lagoa da Conceição, fora da área).
 
 ## Variáveis de ambiente
 

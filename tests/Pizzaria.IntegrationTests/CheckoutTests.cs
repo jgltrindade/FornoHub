@@ -21,7 +21,7 @@ public class CheckoutTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var ids = await SeedIds.LoadAsync(factory);
         var customer = await factory.ClientForAsync(Emails.Customer);
         var request = Http.Checkout(ids.Centro, ids.RefriLata, PaymentMethod.CashOnSite, quantity: 10,
-            fulfillment: FulfillmentType.Delivery, address: Http.Address("Jardim das Flores", "99025000"));
+            fulfillment: FulfillmentType.Delivery, address: Http.Address("Trindade", "88036000"));
 
         var quote = await (await customer.PostJsonAsync("/api/v1/cart/quote", request)).ReadJsonAsync(HttpStatusCode.OK);
         Assert.False(quote.GetProperty("canCheckout").GetBoolean());
@@ -37,12 +37,12 @@ public class CheckoutTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var ids = await SeedIds.LoadAsync(factory);
         var customer = await factory.ClientForAsync(Emails.Customer);
         var small = Http.Checkout(ids.Centro, ids.RefriLata, PaymentMethod.CashOnSite, quantity: 1,
-            fulfillment: FulfillmentType.Delivery, address: Http.Address("Centro", "99012000"));
+            fulfillment: FulfillmentType.Delivery, address: Http.Address("Centro", "88012000"));
         var quote = await (await customer.PostJsonAsync("/api/v1/cart/quote", small)).ReadJsonAsync(HttpStatusCode.OK);
         Assert.Contains(quote.GetProperty("blockers").EnumerateArray(), b => b.GetString()!.Contains("pedido mínimo"));
 
         var order = await customer.CheckoutAsync(Http.Checkout(ids.Centro, ids.RefriLata, PaymentMethod.CashOnSite, quantity: 6,
-            fulfillment: FulfillmentType.Delivery, address: Http.Address("Centro", "99012000")));
+            fulfillment: FulfillmentType.Delivery, address: Http.Address("Centro", "88012000")));
         Assert.Equal(5m, order.Dec("deliveryFee"));      // taxa da área
         Assert.Equal(41m, order.Dec("total"));           // 6 x 6,00 + 5,00
         Assert.Equal("Centro (faixa de CEP)", order.Str("deliveryAreaName"));
