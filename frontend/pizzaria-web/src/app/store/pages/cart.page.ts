@@ -11,12 +11,13 @@ import { CartStore } from '../cart.store';
 import { StoreApi } from '../store.api';
 import { StoreContextService } from '../store-context.service';
 import { buildCartRequest } from '../cart-request';
+import { DeliveryAddress } from '../../shared/delivery-address';
 
 
 /** Carrinho: valores sempre recalculados pelo backend (RN-012). */
 @Component({
   selector: 'app-cart-page',
-  imports: [CurrencyPipe, FormsModule, RouterLink],
+  imports: [DeliveryAddress, CurrencyPipe, FormsModule, RouterLink],
   template: `
     <div class="container stack narrow">
       <div class="stack head">
@@ -81,6 +82,7 @@ import { buildCartRequest } from '../cart-request';
             <div class="sec ruled">
               <div class="line small"><span>{{ fulfillmentLabel[q.fulfillmentType] }} · ~{{ q.estimatedMinutes }} min</span>
                 <span class="pill-ok">{{ q.canCheckout ? 'PRONTO' : 'PENDENTE' }}</span></div>
+              @if (q.fulfillmentType === 'Delivery') { <app-delivery-address [address]="context.deliveryAddress()" /> }
               @for (b of q.blockers; track b) { <div class="alert warn ui">{{ b }}</div> }
               <button class="btn dark block big" [disabled]="!q.canCheckout" (click)="checkout()">
                 {{ auth.isCustomer() ? 'Finalizar pedido' : 'Entrar para finalizar' }}

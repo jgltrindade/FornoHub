@@ -11,11 +11,12 @@ import { StoreApi } from '../store.api';
 import { StoreContextService } from '../store-context.service';
 import { ComboBuilder } from './combo-builder';
 import { PizzaBuilder } from './pizza-builder';
+import { DeliveryAddress } from '../../shared/delivery-address';
 
 /** Cardápio da unidade selecionada: somente itens disponíveis e preços da unidade (RN-004/RN-006). */
 @Component({
   selector: 'app-menu-page',
-  imports: [CurrencyPipe, RouterLink, PizzaBuilder, ComboBuilder],
+  imports: [DeliveryAddress, CurrencyPipe, RouterLink, PizzaBuilder, ComboBuilder],
   template: `
     <div class="menu-page">
       <img src="img/tijolos.jpg" alt="" aria-hidden="true" class="bg-bricks">
@@ -112,6 +113,7 @@ import { PizzaBuilder } from './pizza-builder';
               <div class="sec">
                 <div class="line"><span>{{ context.fulfillment() === 'Delivery' ? 'Entrega' : 'Retirada' }} · {{ shortName(c.unit.name) }}</span>
                   <span class="pill-ok">{{ c.unit.isOpenNow && c.unit.isAcceptingOrders ? 'ABERTA' : 'FECHADA' }}</span></div>
+                @if (context.fulfillment() === 'Delivery') { <app-delivery-address [address]="context.deliveryAddress()" /> }
                 <a class="btn dark block" routerLink="/carrinho" [class.disabled]="cart.isEmpty()" [attr.aria-disabled]="cart.isEmpty()">Ver carrinho e finalizar</a>
                 <span class="small muted ui">Subtotal, cupom e taxa são calculados pela unidade no carrinho.</span>
               </div>
