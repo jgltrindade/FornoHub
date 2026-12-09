@@ -56,8 +56,9 @@ import { StatusBadge } from '../shared/status-badge';
               <div>
                 <strong>{{ i.quantity }}× {{ i.name }}</strong>
                 @if (i.flavors.length) { <div>{{ names(i.flavors) }}</div> }
+                @if (i.crustName) { <div class="small"><strong>Borda:</strong> {{ i.crustName }}</div> }
                 @for (a of i.addons; track a.name) { <div class="small">+ {{ a.name }}</div> }
-                @for (c of i.components; track c.id) { <div class="small">• {{ c.quantity }}× {{ c.name }} {{ names(c.flavors) }}</div> }
+                @for (c of i.components; track c.id) { <div class="small">• {{ c.quantity }}× {{ c.name }} {{ names(c.flavors) }}@if (c.crustName) { · <strong>{{ c.crustName }}</strong> }</div> }
                 @if (i.notes) { <div class="small"><strong>Obs.:</strong> {{ i.notes }}</div> }
               </div>
               <span>{{ i.lineTotal | currency: 'BRL' }}</span>

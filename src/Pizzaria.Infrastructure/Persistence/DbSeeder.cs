@@ -114,6 +114,7 @@ public sealed class DbSeeder(AppDbContext db, IPasswordHasher hasher, TimeProvid
             (pizzaSalgada, "Quatro Queijos", "Mussarela, provolone, parmesão, gorgonzola", [42m, 55m, 68m], false),
             (pizzaDoce, "Chocolate", "Chocolate ao leite e granulado", [36m, 46m, 56m], true),
             (pizzaDoce, "Banana com Canela", "Banana, açúcar, canela e leite condensado", [34m, 44m, 54m], true),
+            (pizzaDoce, "Chocolate Branco", "Chocolate branco derretido e raspas de chocolate branco", [38m, 48m, 58m], true),
         };
         var sizes = new[] { pequena, media, grande };
         var order = 0;
@@ -131,20 +132,22 @@ public sealed class DbSeeder(AppDbContext db, IPasswordHasher hasher, TimeProvid
             }
         }
 
-        var bordaCatupiry = new Addon { Name = "Borda de Catupiry" };
-        var bordaCheddar = new Addon { Name = "Borda de Cheddar" };
+        // Bordas valem para todas as pizzas que oferecem borda (uma por pizza); adicionais são por produto.
+        var bordaCatupiry = new Addon { Name = "Borda de Catupiry", IsCrust = true };
+        var bordaCheddar = new Addon { Name = "Borda de Cheddar", IsCrust = true };
+        var bordaChocolate = new Addon { Name = "Borda de Chocolate", IsCrust = true };
         var bacon = new Addon { Name = "Bacon extra" };
-        db.Addons.AddRange(bordaCatupiry, bordaCheddar, bacon);
+        db.Addons.AddRange(bordaCatupiry, bordaCheddar, bordaChocolate, bacon);
         db.UnitAddons.AddRange(
             new UnitAddon { StoreUnitId = centro.Id, AddonId = bordaCatupiry.Id, Price = 8m },
             new UnitAddon { StoreUnitId = filial.Id, AddonId = bordaCatupiry.Id, Price = 9m },
             new UnitAddon { StoreUnitId = centro.Id, AddonId = bordaCheddar.Id, Price = 8m },
             new UnitAddon { StoreUnitId = filial.Id, AddonId = bordaCheddar.Id, Price = 9m, IsAvailable = false },
+            new UnitAddon { StoreUnitId = centro.Id, AddonId = bordaChocolate.Id, Price = 9m },
+            new UnitAddon { StoreUnitId = filial.Id, AddonId = bordaChocolate.Id, Price = 10m },
             new UnitAddon { StoreUnitId = centro.Id, AddonId = bacon.Id, Price = 5m },
             new UnitAddon { StoreUnitId = filial.Id, AddonId = bacon.Id, Price = 5.5m });
         db.ProductAddons.AddRange(
-            new ProductAddon { ProductId = pizzaSalgada.Id, AddonId = bordaCatupiry.Id },
-            new ProductAddon { ProductId = pizzaSalgada.Id, AddonId = bordaCheddar.Id },
             new ProductAddon { ProductId = pizzaSalgada.Id, AddonId = bacon.Id });
 
         // ---------- Combos ----------

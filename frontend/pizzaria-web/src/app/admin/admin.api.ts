@@ -72,7 +72,7 @@ export class AdminApi {
   }
 
   addons() { return this.http.get<AddonAdmin[]>(`${this.b}/addons`); }
-  saveAddon(id: string | null, r: { name: string; description?: string | null }) {
+  saveAddon(id: string | null, r: { name: string; description?: string | null; isCrust?: boolean }) {
     return id ? this.http.put<{ id: string }>(`${this.b}/addons/${id}`, r) : this.http.post<{ id: string }>(`${this.b}/addons`, r);
   }
   setAddonActive(id: string, isActive: boolean) { return this.http.patch(`${this.b}/addons/${id}/active`, { isActive }); }

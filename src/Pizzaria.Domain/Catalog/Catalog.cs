@@ -21,6 +21,11 @@ public class Product : Entity
     public ProductType Type { get; set; } = ProductType.Simple;
     public int DisplayOrder { get; set; }
     public bool IsActive { get; set; } = true;
+    /// <summary>
+    /// Pizza oferece escolha de borda (uma por pizza). Ligado por padrão: deixar de oferecer é uma decisão
+    /// explícita do estabelecimento no cadastro do produto.
+    /// </summary>
+    public bool OffersCrust { get; set; } = true;
 
     public List<UnitProduct> Units { get; set; } = [];
     public List<PizzaFlavor> Flavors { get; set; } = [];
@@ -79,6 +84,8 @@ public class Addon : Entity
     public string Name { get; set; } = "";
     public string? Description { get; set; }
     public bool IsActive { get; set; } = true;
+    /// <summary>Borda recheada: vale para todas as pizzas que oferecem borda, sem vínculo por produto.</summary>
+    public bool IsCrust { get; set; }
 
     public List<UnitAddon> Units { get; set; } = [];
     public List<ProductAddon> Products { get; set; } = [];

@@ -25,7 +25,6 @@ namespace Pizzaria.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Pizzaria.Domain.Auditing.AuditLog", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Action")
@@ -63,7 +62,6 @@ namespace Pizzaria.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Pizzaria.Domain.Catalog.Addon", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
@@ -71,6 +69,9 @@ namespace Pizzaria.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(500)");
 
                     b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsCrust")
                         .HasColumnType("bit");
 
                     b.Property<string>("Name")
@@ -86,7 +87,6 @@ namespace Pizzaria.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Pizzaria.Domain.Catalog.Category", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
@@ -112,7 +112,6 @@ namespace Pizzaria.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Pizzaria.Domain.Catalog.Combo", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
@@ -149,7 +148,6 @@ namespace Pizzaria.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Pizzaria.Domain.Catalog.ComboItem", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("ComboId")
@@ -183,7 +181,6 @@ namespace Pizzaria.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Pizzaria.Domain.Catalog.PizzaFlavor", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
@@ -218,7 +215,6 @@ namespace Pizzaria.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Pizzaria.Domain.Catalog.PizzaSize", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
@@ -253,7 +249,6 @@ namespace Pizzaria.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Pizzaria.Domain.Catalog.Product", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("CategoryId")
@@ -277,6 +272,9 @@ namespace Pizzaria.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
+
+                    b.Property<bool>("OffersCrust")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Type")
                         .IsRequired()
@@ -352,7 +350,6 @@ namespace Pizzaria.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Pizzaria.Domain.Catalog.UnitFlavorPrice", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<bool>("IsAvailable")
@@ -411,7 +408,6 @@ namespace Pizzaria.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Pizzaria.Domain.Orders.Order", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid?>("ClientRequestId")
@@ -531,7 +527,6 @@ namespace Pizzaria.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Pizzaria.Domain.Orders.OrderItem", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("AddonsUnitPrice")
@@ -540,6 +535,17 @@ namespace Pizzaria.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid?>("ComboId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CrustId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CrustName")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<decimal>("CrustUnitPrice")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
 
                     b.Property<string>("Description")
                         .HasMaxLength(500)
@@ -598,7 +604,6 @@ namespace Pizzaria.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Pizzaria.Domain.Orders.OrderItemAddon", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("AddonId")
@@ -626,7 +631,6 @@ namespace Pizzaria.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Pizzaria.Domain.Orders.OrderItemFlavor", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("FlavorName")
@@ -654,7 +658,6 @@ namespace Pizzaria.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Pizzaria.Domain.Orders.OrderStatusHistory", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("ChangedAt")
@@ -694,7 +697,6 @@ namespace Pizzaria.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Pizzaria.Domain.Payments.Payment", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("Amount")
@@ -747,7 +749,6 @@ namespace Pizzaria.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Pizzaria.Domain.Payments.PaymentWebhookEvent", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("EventType")
@@ -795,7 +796,6 @@ namespace Pizzaria.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Pizzaria.Domain.Promotions.Promotion", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("CouponCode")
@@ -893,7 +893,6 @@ namespace Pizzaria.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Pizzaria.Domain.Units.BusinessSettings", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Email")
@@ -928,7 +927,6 @@ namespace Pizzaria.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Pizzaria.Domain.Units.DeliveryArea", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal?>("Fee")
@@ -972,7 +970,6 @@ namespace Pizzaria.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Pizzaria.Domain.Units.StoreHours", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<TimeOnly>("CloseTime")
@@ -1001,7 +998,6 @@ namespace Pizzaria.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Pizzaria.Domain.Units.StoreUnit", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<bool>("AcceptsCardOnSite")
@@ -1073,7 +1069,6 @@ namespace Pizzaria.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Pizzaria.Domain.Users.CustomerAddress", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedAt")
@@ -1097,7 +1092,6 @@ namespace Pizzaria.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Pizzaria.Domain.Users.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedAt")
@@ -1130,7 +1124,6 @@ namespace Pizzaria.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Pizzaria.Domain.Users.User", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedAt")

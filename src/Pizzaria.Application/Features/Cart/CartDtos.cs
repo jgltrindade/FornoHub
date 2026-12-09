@@ -27,6 +27,8 @@ public class CartItemRequest
     public Guid? PizzaSizeId { get; set; }
     [MaxLength(5)] public List<Guid> FlavorIds { get; set; } = [];
     [MaxLength(10)] public List<Guid> AddonIds { get; set; } = [];
+    /// <summary>Borda da pizza (uma só). Nula = borda tradicional.</summary>
+    public Guid? CrustId { get; set; }
     [Range(1, 50)] public int Quantity { get; set; } = 1;
     [MaxLength(300)] public string? Notes { get; set; }
     /// <summary>Escolha de sabores para cada pizza de um combo (uma entrada por pizza do slot).</summary>
@@ -37,16 +39,19 @@ public class ComboPizzaSelection
 {
     [Required] public Guid ComboItemId { get; set; }
     [Required, MinLength(1), MaxLength(5)] public List<Guid> FlavorIds { get; set; } = [];
+    /// <summary>Borda desta pizza do combo (uma só). Nula = borda tradicional.</summary>
+    public Guid? CrustId { get; set; }
 }
 
 public sealed record QuoteAddonDto(Guid Id, string Name, decimal Price);
 
-public sealed record QuoteComponentDto(string Name, int Quantity, string? SizeName, IReadOnlyList<string> Flavors);
+public sealed record QuoteComponentDto(string Name, int Quantity, string? SizeName, IReadOnlyList<string> Flavors, QuoteAddonDto? Crust);
 
 public sealed record QuoteLineDto(
     int Index, OrderItemKind Kind, Guid? ProductId, Guid? ComboId, string Name, string? SizeName,
     IReadOnlyList<string> Flavors, IReadOnlyList<QuoteAddonDto> Addons, IReadOnlyList<QuoteComponentDto> Components,
-    int Quantity, decimal UnitPrice, decimal AddonsUnitPrice, decimal LineTotal, string? Notes);
+    int Quantity, decimal UnitPrice, decimal AddonsUnitPrice, decimal LineTotal, string? Notes,
+    QuoteAddonDto? Crust, decimal CrustUnitPrice);
 
 public sealed record AppliedPromotionDto(Guid Id, string Name, string? CouponCode, decimal Discount);
 

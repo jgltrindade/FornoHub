@@ -61,27 +61,35 @@ const NEXT_ACTION: Partial<Record<OrderStatus, OrderStatus[]>> = {
 
       <div class="kanban">
         @for (col of columns(); track col) {
-          <section class="column" [attr.aria-label]="label[col]">
+          @let drag = dragging();
+          <section class="column" [attr.aria-label]="label[col]"
+                   [class.can-drop]="drag && canDrop(drag, col)" [class.no-drop]="drag && drag.status !== col && !canDrop(drag, col)"
+                   [class.over]="overColumn() === col"
+                   (dragover)="onDragOver($event, col)" (dragleave)="onDragLeave($event, col)" (drop)="onDrop($event, col)">
             <h2><span>{{ label[col] }}</span> <span class="n">{{ byStatus()[col]?.length ?? 0 }}</span></h2>
             @for (o of byStatus()[col] ?? []; track o.id) {
-              <article class="ticket" [class.flash]="flash().has(o.id)" [class.late]="isLate(o)">
+              @let movable = nextFor(o).length > 0 && !busy().has(o.id);
+              <article class="ticket" [class.flash]="flash().has(o.id)" [class.late]="isLate(o)"
+                       [class.movable]="movable" [class.dragging]="drag?.id === o.id" [attr.draggable]="movable"
+                       [attr.aria-description]="movable ? 'Arraste para ' + nextLabels(o) : null"
+                       (dragstart)="onDragStart($event, o)" (dragend)="onDragEnd()">
                 <div class="row between">
-                  <a [routerLink]="['/operacao/pedido', o.id]" class="tcode">#{{ o.code }}</a>
+                  <a [routerLink]="['/operacao/pedido', o.id]" class="tcode" draggable="false">#{{ o.code }}</a>
                   <span class="age">{{ minutes(o) }} min</span>
                 </div>
+                <span class="small pay">{{ method[o.paymentMethod] }} <app-status-badge [payment]="o.paymentStatus" /></span>
                 @if (isLate(o)) { <span class="late-tag">Atrasado</span> }
                 <span class="small">{{ o.customerName }} · {{ fulfillment[o.fulfillmentType] }} · {{ o.createdAt | date: 'HH:mm' }}</span>
                 @if (!unitId) { <span class="small muted">{{ o.storeUnitName }}</span> }
                 <span class="small">{{ o.itemCount }} item(ns) • {{ o.total | currency: 'BRL' }}</span>
-                <span class="small">{{ method[o.paymentMethod] }} <app-status-badge [payment]="o.paymentStatus" /></span>
                 <div class="ticket-actions">
                   @for (next of nextFor(o); track next) {
                     <button class="btn sm primary act" (click)="advance(o, next)" [disabled]="busy().has(o.id)" [title]="label[next]">{{ label[next] }}</button>
                   }
-                  <a class="btn sm details" [routerLink]="['/operacao/pedido', o.id]">Detalhes</a>
+                  <a class="btn sm details" [routerLink]="['/operacao/pedido', o.id]" draggable="false">Detalhes</a>
                 </div>
               </article>
-            } @empty { <p class="muted small">Nenhum pedido.</p> }
+            } @empty { <p class="muted small empty">{{ drag && canDrop(drag, col) ? 'Solte aqui' : 'Nenhum pedido.' }}</p> }
           </section>
         }
       </div>
@@ -120,6 +128,15 @@ const NEXT_ACTION: Partial<Record<OrderStatus, OrderStatus[]>> = {
     .ticket-actions .details { flex: none; margin-left: auto; }
     .ticket.late .btn.primary { color: #fff; }
     .ticket.flash { animation: flash 2s ease-out; }
+    .pay { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+    /* Arrastar cartões entre colunas: só para as etapas que o pedido pode seguir. */
+    .ticket.movable { cursor: grab; }
+    .ticket.movable:active { cursor: grabbing; }
+    .ticket.dragging { opacity: .45; }
+    .column { transition: border-color .15s, background .15s, opacity .15s; }
+    .column.can-drop { border: 1px dashed var(--ember); }
+    .column.over { background: color-mix(in srgb, var(--ember) 12%, #17130f); border-style: solid; }
+    .column.no-drop { opacity: .45; }
     @keyframes flash { from { box-shadow: 0 0 0 3px var(--ember); } to { box-shadow: none; } }
   `
 })
@@ -144,6 +161,8 @@ export class QueuePage implements OnInit, OnDestroy {
   private timer?: ReturnType<typeof setInterval>;
 
   protected readonly columns = signal<OrderStatus[]>(ACTIVE);
+  protected readonly dragging = signal<OrderSummary | null>(null);
+  protected readonly overColumn = signal<OrderStatus | null>(null);
   protected readonly byStatus = computed(() => {
     const groups: Partial<Record<OrderStatus, OrderSummary[]>> = {};
     for (const o of this.orders()) (groups[o.status] ??= []).push(o);
@@ -199,6 +218,41 @@ export class QueuePage implements OnInit, OnDestroy {
     return candidates.filter(s =>
       (o.status !== 'ReadyForPickup' || (s === 'OutForDelivery') === (o.fulfillmentType === 'Delivery')) &&
       this.roleCan(s) && (o.paymentMethod !== 'Online' || o.paymentStatus === 'Approved'));
+  }
+
+  protected nextLabels(o: OrderSummary) { return this.nextFor(o).map(s => this.label[s]).join(' ou '); }
+
+  /** Soltar só vale nas etapas seguintes permitidas (as mesmas dos botões de ação). */
+  protected canDrop(o: OrderSummary, col: OrderStatus) { return this.nextFor(o).includes(col); }
+
+  protected onDragStart(e: DragEvent, o: OrderSummary) {
+    if (!this.nextFor(o).length || this.busy().has(o.id)) { e.preventDefault(); return; }
+    e.dataTransfer?.setData('text/plain', o.id);
+    if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+    this.dragging.set(o);
+  }
+
+  protected onDragEnd() { this.dragging.set(null); this.overColumn.set(null); }
+
+  protected onDragOver(e: DragEvent, col: OrderStatus) {
+    const o = this.dragging();
+    if (!o || !this.canDrop(o, col)) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+    this.overColumn.set(col);
+  }
+
+  protected onDragLeave(e: DragEvent, col: OrderStatus) {
+    const to = e.relatedTarget as Node | null;
+    if (this.overColumn() === col && !(to && (e.currentTarget as HTMLElement).contains(to))) this.overColumn.set(null);
+  }
+
+  protected onDrop(e: DragEvent, col: OrderStatus) {
+    const o = this.dragging();
+    this.onDragEnd();
+    if (!o || !this.canDrop(o, col)) return;
+    e.preventDefault();
+    void this.advance(o, col);
   }
 
   private roleCan(target: OrderStatus): boolean {

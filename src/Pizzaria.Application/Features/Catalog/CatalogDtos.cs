@@ -29,6 +29,8 @@ public sealed class SaveProductRequest
     [MaxLength(500), Url] public string? ImageUrl { get; set; }
     [Required] public ProductType Type { get; set; }
     [Range(0, 1000)] public int DisplayOrder { get; set; }
+    /// <summary>Pizzas: oferece escolha de borda. Omitido mantém o valor atual (ligado em produtos novos).</summary>
+    public bool? OffersCrust { get; set; }
 }
 
 public sealed class UnitProductRequest
@@ -50,7 +52,7 @@ public sealed record ProductListItemDto(
 
 public sealed record ProductDetailDto(
     Guid Id, string Name, string? Description, string? ImageUrl, Guid CategoryId, ProductType Type, bool IsActive, int DisplayOrder,
-    IReadOnlyList<UnitProductDto> Units, IReadOnlyList<Guid> AddonIds);
+    IReadOnlyList<UnitProductDto> Units, IReadOnlyList<Guid> AddonIds, bool OffersCrust);
 
 public sealed class SaveSizeRequest
 {
@@ -95,6 +97,8 @@ public sealed class SaveAddonRequest
 {
     [Required, MaxLength(100)] public string Name { get; set; } = "";
     [MaxLength(300)] public string? Description { get; set; }
+    /// <summary>Borda recheada: vale para todas as pizzas que oferecem borda.</summary>
+    public bool IsCrust { get; set; }
 }
 
 public sealed class UnitAddonRequest
@@ -105,4 +109,4 @@ public sealed class UnitAddonRequest
 
 public sealed record UnitAddonDto(Guid StoreUnitId, string StoreUnitName, decimal Price, bool IsAvailable);
 
-public sealed record AddonDto(Guid Id, string Name, string? Description, bool IsActive, IReadOnlyList<UnitAddonDto> Units, IReadOnlyList<Guid> ProductIds);
+public sealed record AddonDto(Guid Id, string Name, string? Description, bool IsActive, IReadOnlyList<UnitAddonDto> Units, IReadOnlyList<Guid> ProductIds, bool IsCrust);

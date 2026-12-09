@@ -7,8 +7,9 @@ import { CartItemRequest, CatalogProduct, FulfillmentType } from '../../core/mod
 import { StoreApi } from '../store.api';
 import { CartLine } from '../cart.store';
 import { BUILDER_STYLES } from './builder.styles';
+import { crustColor } from './crust';
 
-/** Personalização de pizza: tamanho, sabores (limite pelo tamanho) e adicionais. Preço vem do backend. */
+/** Personalização de pizza: tamanho, sabores (limite pelo tamanho), borda (uma só) e adicionais. Preço vem do backend. */
 @Component({
   selector: 'app-pizza-builder',
   imports: [FormsModule, CurrencyPipe],
@@ -27,10 +28,11 @@ import { BUILDER_STYLES } from './builder.styles';
         </div>
 
         <div class="preview" aria-hidden="true">
-          <div class="pizza" [style.background]="pizzaFill()"></div>
+          <div class="pizza" [style.background]="pizzaFill()" [style.border-color]="crustFill()"></div>
           <div class="preview-text">
             <span class="eyebrow">{{ size()?.name ?? 'Tamanho' }}{{ size()?.diameterCm ? ' · ' + size()!.diameterCm + ' cm' : '' }}</span>
             <strong>{{ flavorSummary() }}</strong>
+            @if (p.crusts.length) { <span class="small muted">Borda {{ crust()?.name?.replace('Borda de ', '') ?? 'tradicional' }}</span> }
           </div>
         </div>
 
@@ -62,6 +64,23 @@ import { BUILDER_STYLES } from './builder.styles';
               }
             </div>
             @if (s.maxFlavors > 1) { <p class="small muted">Regra de preço: {{ pricingRule() }}.</p> }
+          </section>
+        }
+
+        @if (p.crusts.length) {
+          <section class="block">
+            <h3 class="label">Borda</h3>
+            <div class="chips" role="radiogroup" aria-label="Borda">
+              <button type="button" role="radio" class="chip" [class.on]="crustId() === null" [attr.aria-checked]="crustId() === null" (click)="setCrust(null)">
+                Tradicional <span class="price">sem recheio</span>
+              </button>
+              @for (b of p.crusts; track b.id) {
+                @let on = crustId() === b.id;
+                <button type="button" role="radio" class="chip" [class.on]="on" [attr.aria-checked]="on" (click)="setCrust(b.id)">
+                  {{ b.name }} <span class="price">+{{ b.price | currency: 'BRL' }}</span>
+                </button>
+              }
+            </div>
           </section>
         }
 
@@ -110,6 +129,10 @@ export class PizzaBuilder implements OnInit {
   protected readonly sizeId = signal<string | null>(null);
   protected readonly flavorIds = signal<string[]>([]);
   protected readonly addonIds = signal<string[]>([]);
+  /** Uma borda por pizza; nula = tradicional. */
+  protected readonly crustId = signal<string | null>(null);
+  protected readonly crust = computed(() => this.product().crusts.find(c => c.id === this.crustId()) ?? null);
+  protected readonly crustFill = computed(() => crustColor(this.crust()?.name));
   protected readonly quantity = signal(1);
   protected readonly linePrice = signal<number | null>(null);
   protected readonly error = signal<string | null>(null);
@@ -162,6 +185,11 @@ export class PizzaBuilder implements OnInit {
     void this.refresh();
   }
 
+  setCrust(id: string | null) {
+    this.crustId.set(id);
+    void this.refresh();
+  }
+
   priceFor(flavorId: string): number | null {
     return this.product().flavors.find(f => f.id === flavorId)?.prices.find(p => p.sizeId === this.sizeId())?.price ?? null;
   }
@@ -169,7 +197,7 @@ export class PizzaBuilder implements OnInit {
   private item(): CartItemRequest {
     return {
       kind: 'Pizza', productId: this.product().id, pizzaSizeId: this.sizeId()!, flavorIds: this.flavorIds(),
-      addonIds: this.addonIds(), quantity: this.quantity(), notes: this.notes || undefined, comboPizzas: []
+      addonIds: this.addonIds(), crustId: this.crustId(), quantity: this.quantity(), notes: this.notes || undefined, comboPizzas: []
     };
   }
 
@@ -194,7 +222,7 @@ export class PizzaBuilder implements OnInit {
     this.added.emit({
       ...this.item(),
       label: `${p.name} ${this.size()!.name}`,
-      detail: [flavorNames, ...addonNames.map(a => `+ ${a}`)].join(' • ')
+      detail: [flavorNames, ...(this.crust() ? [this.crust()!.name] : []), ...addonNames.map(a => `+ ${a}`)].join(' • ')
     });
   }
 }

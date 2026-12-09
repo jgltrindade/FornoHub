@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { CatalogCombo, CatalogComboItem, CatalogProduct } from '../../core/models';
 import { CartLine } from '../cart.store';
 import { BUILDER_STYLES } from './builder.styles';
+import { crustColor } from './crust';
 
 interface Slot { comboItemId: string; index: number; sizeName: string; maxFlavors: number; product: CatalogProduct; sizeId: string; }
 
@@ -31,7 +32,7 @@ const COLORS = ['#d9381e', '#e8b04a', '#7cc38a', '#c98a4b'];
         <div class="preview" aria-hidden="true">
           <div class="pizzas">
             @for (slot of slots(); track key(slot)) {
-              <div class="pizza" [class.small]="slots().length > 1" [style.background]="fillFor(slot)"></div>
+              <div class="pizza" [class.small]="slots().length > 1" [style.background]="fillFor(slot)" [style.border-color]="crustColorFor(slot)"></div>
             }
           </div>
           <div class="preview-text">
@@ -63,6 +64,20 @@ const COLORS = ['#d9381e', '#e8b04a', '#7cc38a', '#c98a4b'];
                 </button>
               }
             </div>
+            @if (slot.product.crusts.length) {
+              <h3 class="label sub">{{ slotTitle(slot) }} · borda</h3>
+              <div class="chips" role="radiogroup" [attr.aria-label]="'Borda da ' + slotTitle(slot)">
+                <button type="button" role="radio" class="chip" [class.on]="!crustOf(slot)" [attr.aria-checked]="!crustOf(slot)" (click)="setCrust(slot, null)">
+                  Tradicional <span class="price">sem recheio</span>
+                </button>
+                @for (b of slot.product.crusts; track b.id) {
+                  @let on = crustOf(slot)?.id === b.id;
+                  <button type="button" role="radio" class="chip" [class.on]="on" [attr.aria-checked]="on" (click)="setCrust(slot, b.id)">
+                    {{ b.name }} <span class="price">+{{ b.price | currency: 'BRL' }}</span>
+                  </button>
+                }
+              </div>
+            }
           </section>
         }
 
@@ -75,7 +90,7 @@ const COLORS = ['#d9381e', '#e8b04a', '#7cc38a', '#c98a4b'];
             <button type="button" (click)="quantity.set(quantity() + 1)" aria-label="Aumentar quantidade">+</button>
           </div>
           <button class="btn primary add" [disabled]="!complete()" (click)="add()">
-            @if (complete()) { Adicionar · {{ c.price * quantity() | currency: 'BRL' }} } @else { Escolha os sabores }
+            @if (complete()) { Adicionar · {{ (c.price + crustsTotal()) * quantity() | currency: 'BRL' }} } @else { Escolha os sabores }
           </button>
         </div>
       </div>
@@ -86,6 +101,7 @@ const COLORS = ['#d9381e', '#e8b04a', '#7cc38a', '#c98a4b'];
     .pizza.small { width: 72px; height: 72px; border-width: 6px; }
     .pizza.small + .pizza.small { margin-left: -14px; }
     .chip.static { cursor: default; }
+    .label.sub { margin-top: .4rem; }
   `]
 })
 export class ComboBuilder implements OnInit {
@@ -98,6 +114,9 @@ export class ComboBuilder implements OnInit {
   protected notes = '';
   protected readonly quantity = signal(1);
   protected readonly choices = signal<Record<string, string[]>>({});
+  /** Borda de cada pizza do combo (uma só); ausente = tradicional. */
+  protected readonly crusts = signal<Record<string, string | null>>({});
+  protected readonly crustsTotal = computed(() => this.slots().reduce((sum, s) => sum + (this.crustOf(s)?.price ?? 0), 0));
   protected readonly slots = signal<Slot[]>([]);
   protected readonly complete = computed(() => this.slots().every(s => (this.choices()[this.key(s)] ?? []).length > 0));
   protected readonly summary = computed(() => {
@@ -131,6 +150,13 @@ export class ComboBuilder implements OnInit {
     return i.sizeName && !i.name.toLowerCase().endsWith(i.sizeName.toLowerCase()) ? `${i.name} ${i.sizeName}` : i.name;
   }
 
+  protected crustOf(s: Slot) {
+    const id = this.crusts()[this.key(s)];
+    return id ? s.product.crusts.find(c => c.id === id) ?? null : null;
+  }
+  protected crustColorFor(s: Slot) { return crustColor(this.crustOf(s)?.name); }
+  protected setCrust(s: Slot, id: string | null) { this.crusts.update(c => ({ ...c, [this.key(s)]: id })); }
+
   protected colorFor(s: Slot, flavorId: string) {
     return COLORS[Math.max(0, this.selected(s).indexOf(flavorId)) % COLORS.length];
   }
@@ -151,10 +177,10 @@ export class ComboBuilder implements OnInit {
   }
 
   protected add() {
-    const comboPizzas = this.slots().map(s => ({ comboItemId: s.comboItemId, flavorIds: this.selected(s) }));
+    const comboPizzas = this.slots().map(s => ({ comboItemId: s.comboItemId, flavorIds: this.selected(s), crustId: this.crustOf(s)?.id ?? null }));
     this.added.emit({
       kind: 'Combo', comboId: this.combo().id, flavorIds: [], addonIds: [], quantity: this.quantity(),
-      notes: this.notes || undefined, comboPizzas, label: this.combo().name, detail: this.slots().map(s => this.names(s)).join(' + ')
+      notes: this.notes || undefined, comboPizzas, label: this.combo().name, detail: this.slots().map(s => [this.names(s), this.crustOf(s)?.name].filter(Boolean).join(' • ')).join(' + ')
     });
   }
 }

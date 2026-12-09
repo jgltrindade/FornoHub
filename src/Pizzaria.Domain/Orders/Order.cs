@@ -199,6 +199,11 @@ public class OrderItem : Entity
     public decimal UnitPrice { get; set; }
     /// <summary>Soma dos adicionais por unidade.</summary>
     public decimal AddonsUnitPrice { get; set; }
+    /// <summary>Borda escolhida (pizza ou pizza de combo). Nula = borda tradicional.</summary>
+    public Guid? CrustId { get; set; }
+    public string? CrustName { get; set; }
+    /// <summary>Preço das bordas por unidade do item (no combo, soma das bordas das pizzas).</summary>
+    public decimal CrustUnitPrice { get; set; }
     public decimal LineTotal { get; set; }
     public string? Notes { get; set; }
 

@@ -78,6 +78,9 @@ public sealed class OrderService(
                 Quantity = line.Quantity,
                 UnitPrice = line.UnitPrice,
                 AddonsUnitPrice = line.AddonsUnitPrice,
+                CrustId = line.Crust?.Id,
+                CrustName = line.Crust?.Name,
+                CrustUnitPrice = line.CrustUnitPrice,
                 LineTotal = line.LineTotal,
                 Notes = line.Notes
             };
@@ -98,7 +101,10 @@ public sealed class OrderService(
                     Description = c.Description,
                     PizzaSizeId = c.SizeId,
                     PizzaSizeName = c.SizeName,
-                    Quantity = c.Quantity * line.Quantity
+                    Quantity = c.Quantity * line.Quantity,
+                    CrustId = c.Crust?.Id,
+                    CrustName = c.Crust?.Name,
+                    CrustUnitPrice = c.Crust?.Price ?? 0m
                 };
                 component.Flavors.AddRange(c.Flavors.Select(f => new OrderItemFlavor { OrderItemId = component.Id, PizzaFlavorId = f.Id, FlavorName = f.Name, Price = f.Price }));
                 items.Add(component);

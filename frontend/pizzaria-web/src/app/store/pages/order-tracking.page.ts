@@ -77,8 +77,9 @@ const PICKUP_STEPS: OrderStatus[] = ['Received', 'Confirmed', 'Preparing', 'Read
                 <span class="stack tight">
                   <strong>{{ i.quantity }}× {{ i.name.toUpperCase() }}</strong>
                   @if (i.flavors.length) { <span class="small muted">{{ flavorNames(i.flavors) }}</span> }
+                  @if (i.crustName) { <span class="small muted">{{ i.crustName }}</span> }
                   @for (a of i.addons; track a.name) { <span class="small muted">+ {{ a.name }}</span> }
-                  @for (c of i.components; track c.id) { <span class="small muted">• {{ c.quantity }}× {{ c.name }} {{ flavorNames(c.flavors) }}</span> }
+                  @for (c of i.components; track c.id) { <span class="small muted">• {{ c.quantity }}× {{ c.name }} {{ flavorNames(c.flavors) }}@if (c.crustName) { · {{ c.crustName }} }</span> }
                   @if (i.notes) { <span class="small muted">Obs.: {{ i.notes }}</span> }
                 </span>
                 <span>{{ i.lineTotal | currency: 'BRL' : '' }}</span>

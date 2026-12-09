@@ -73,7 +73,7 @@ public sealed class CatalogAdminService(IAppDbContext db, UnitAccessService acce
                            orderby u.Name
                            select new UnitProductDto(u.Id, u.Name, up.Price, up.IsAvailable, up.IsVisible)).ToListAsync(ct);
         var addonIds = await db.ProductAddons.Where(pa => pa.ProductId == id).Select(pa => pa.AddonId).ToListAsync(ct);
-        return new ProductDetailDto(p.Id, p.Name, p.Description, p.ImageUrl, p.CategoryId, p.Type, p.IsActive, p.DisplayOrder, units, addonIds);
+        return new ProductDetailDto(p.Id, p.Name, p.Description, p.ImageUrl, p.CategoryId, p.Type, p.IsActive, p.DisplayOrder, units, addonIds, p.OffersCrust);
     }
 
     public async Task<ProductDetailDto> CreateProductAsync(SaveProductRequest r, CancellationToken ct)
@@ -269,7 +269,7 @@ public sealed class CatalogAdminService(IAppDbContext db, UnitAccessService acce
         var productRows = await db.ProductAddons.AsNoTracking().ToListAsync(ct);
         return addons.Select(a => new AddonDto(a.Id, a.Name, a.Description, a.IsActive,
             unitRows.Where(r => r.AddonId == a.Id).Select(r => r.Dto).OrderBy(d => d.StoreUnitName).ToList(),
-            productRows.Where(p => p.AddonId == a.Id).Select(p => p.ProductId).ToList())).ToList();
+            productRows.Where(p => p.AddonId == a.Id).Select(p => p.ProductId).ToList(), a.IsCrust)).ToList();
     }
 
     public async Task<Guid> SaveAddonAsync(Guid? id, SaveAddonRequest r, CancellationToken ct)
@@ -278,6 +278,7 @@ public sealed class CatalogAdminService(IAppDbContext db, UnitAccessService acce
         var addon = id is null ? new Addon() : await db.Addons.FindAsync([id.Value], ct) ?? throw new NotFoundException("Adicional não encontrado.");
         addon.Name = r.Name.Trim();
         addon.Description = r.Description?.Trim();
+        addon.IsCrust = r.IsCrust;
         if (id is null) db.Addons.Add(addon);
         await db.SaveChangesAsync(ct);
         return addon.Id;
@@ -344,5 +345,6 @@ public sealed class CatalogAdminService(IAppDbContext db, UnitAccessService acce
         product.ImageUrl = string.IsNullOrWhiteSpace(r.ImageUrl) ? null : r.ImageUrl.Trim();
         product.Type = r.Type;
         product.DisplayOrder = r.DisplayOrder;
+        if (r.OffersCrust is { } offersCrust) product.OffersCrust = offersCrust;
     }
 }

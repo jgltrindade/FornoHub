@@ -71,6 +71,14 @@ interface PriceCell { price: number | null; isAvailable: boolean; }
               </div>
               <label class="field">Descrição<textarea [(ngModel)]="form.description"></textarea></label>
               <label class="field">URL da imagem<input [(ngModel)]="form.imageUrl" placeholder="https://…"></label>
+              @if (form.type === 'Pizza') {
+                <label class="check crust-toggle">
+                  <input type="checkbox" [checked]="form.offersCrust !== false" (change)="toggleCrust($event)">
+                  <span><strong>Oferece escolha de borda</strong>
+                    <span class="small muted">O cliente escolhe uma borda por pizza (bordas e preços em Catálogo › Adicionais).
+                      @if (form.offersCrust === false) { <strong class="warn">Desligado: esta pizza é vendida só com borda tradicional.</strong> }</span></span>
+                </label>
+              }
               @if (auth.isAdmin()) { <button class="btn primary" (click)="saveProduct()">Salvar</button> }
             </fieldset>
           }
@@ -96,8 +104,11 @@ interface PriceCell { price: number | null; isAvailable: boolean; }
 
           @if (tab() === 'addons') {
             <fieldset [disabled]="!auth.isAdmin()" class="stack">
+              <p class="small muted">Bordas não entram aqui: valem para todas as pizzas que oferecem borda (aba Dados).</p>
               @for (a of addons(); track a.id) {
+                @if (!a.isCrust) {
                 <label class="check"><input type="checkbox" [checked]="addonIds.has(a.id)" (change)="toggleAddon(a.id)"> {{ a.name }} @if (!a.isActive) { <span class="muted small">(inativo)</span> }</label>
+                }
               } @empty { <p class="muted">Nenhum adicional cadastrado.</p> }
               @if (auth.isAdmin()) { <button class="btn primary" (click)="saveAddons()">Salvar adicionais</button> }
             </fieldset>
@@ -149,7 +160,10 @@ interface PriceCell { price: number | null; isAvailable: boolean; }
       </div>
     }
   `,
-  styles: `.modal.wide { max-width: 1000px; } .nowrap { flex-wrap: nowrap; }`
+  styles: `.modal.wide { max-width: 1000px; } .nowrap { flex-wrap: nowrap; }
+    .crust-toggle { align-items: flex-start; padding: .85rem 1rem; border: 1px solid var(--line); border-radius: 12px; }
+    .crust-toggle input { margin-top: .2rem; } .crust-toggle > span { display: flex; flex-direction: column; gap: .2rem; }
+    .crust-toggle .warn { color: var(--warn); font-weight: 700; }`
 })
 export class ProductsPage implements OnInit {
   protected readonly auth = inject(AuthService);
@@ -196,7 +210,7 @@ export class ProductsPage implements OnInit {
   }
 
   private emptyForm(): SaveProduct {
-    return { categoryId: this.categories?.()[0]?.id ?? '', name: '', description: '', imageUrl: '', type: 'Simple' as ProductType, displayOrder: 0 };
+    return { categoryId: this.categories?.()[0]?.id ?? '', name: '', description: '', imageUrl: '', type: 'Simple' as ProductType, displayOrder: 0, offersCrust: true };
   }
 
   newProduct() { this.detail.set(null); this.form = this.emptyForm(); this.tab.set('info'); this.editing.set(true); }
@@ -213,7 +227,7 @@ export class ProductsPage implements OnInit {
 
   private fill(d: ProductDetail) {
     this.detail.set(d);
-    this.form = { categoryId: d.categoryId, name: d.name, description: d.description, imageUrl: d.imageUrl, type: d.type, displayOrder: d.displayOrder };
+    this.form = { categoryId: d.categoryId, name: d.name, description: d.description, imageUrl: d.imageUrl, type: d.type, displayOrder: d.displayOrder, offersCrust: d.offersCrust };
     this.unitRows = this.units().map(unit => {
       const u = d.units.find(x => x.storeUnitId === unit.id);
       return { unit, configured: !!u, price: u?.price ?? null, isAvailable: u?.isAvailable ?? true, isVisible: u?.isVisible ?? true };
@@ -236,6 +250,18 @@ export class ProductsPage implements OnInit {
     const body = { ...this.form, description: this.form.description || null, imageUrl: this.form.imageUrl || null };
     const saved = await this.exec(this.api.saveProduct(this.detail()?.id ?? null, body), 'Produto salvo.');
     if (saved) { this.fill(saved); this.tab.set('units'); }
+  }
+
+  /** Deixar de oferecer borda é uma decisão explícita: pede confirmação antes de desmarcar. */
+  async toggleCrust(event: Event) {
+    const box = event.target as HTMLInputElement;
+    if (box.checked) { this.form.offersCrust = true; return; }
+    const ok = await this.ui.confirm(
+      `"${this.form.name || 'Esta pizza'}" deixará de oferecer escolha de borda em todas as unidades. Os clientes só poderão pedi-la com borda tradicional.`,
+      { title: 'Remover opção de borda', confirmLabel: 'Remover borda', danger: true });
+    this.form.offersCrust = !ok;
+    box.checked = !ok;
+    this.cdr.markForCheck();
   }
 
   async toggleProduct(p: ProductListItem) {

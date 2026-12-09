@@ -211,14 +211,19 @@ function buildCatalog(unitId: string): UnitCatalog {
     const up = p && unitProduct(p.id);
     if (!p || !up) return null;
     const addons = p.addonIds.flatMap(aid => {
-      const a = db.addons.find(x => x.id === aid && x.isActive);
+      const a = db.addons.find(x => x.id === aid && x.isActive && !x.isCrust);
       const ua = db.unitAddons.find(x => x.addonId === aid && x.storeUnitId === unitId && x.isAvailable);
       return a && ua ? [{ id: a.id, name: a.name, description: a.description ?? undefined, price: ua.price }] : [];
     });
     const base = { id: p.id, categoryId: p.categoryId, name: p.name, description: p.description ?? undefined, imageUrl: p.imageUrl ?? undefined, type: p.type, addons };
     if (p.type === 'Simple') {
-      return up.price == null ? null : { ...base, price: up.price, startingPrice: up.price, sizes: [], flavors: [] };
+      return up.price == null ? null : { ...base, price: up.price, startingPrice: up.price, sizes: [], flavors: [], crusts: [] };
     }
+    // Bordas: todas as bordas ativas na unidade, salvo se a pizza deixou de oferecer borda.
+    const crusts = p.offersCrust === false ? [] : db.addons.filter(a => a.isCrust && a.isActive).flatMap(a => {
+      const ua = db.unitAddons.find(x => x.addonId === a.id && x.storeUnitId === unitId && x.isAvailable);
+      return ua ? [{ id: a.id, name: a.name, description: a.description ?? undefined, price: ua.price }] : [];
+    }).sort((a, b) => a.price - b.price || a.name.localeCompare(b.name));
     const flavors = db.flavors.filter(f => f.productId === p.id && f.isActive).sort(byOrder).map(f => ({
       id: f.id, name: f.name, description: f.description ?? undefined, ingredients: f.ingredients ?? undefined,
       prices: db.flavorPrices.filter(fp => fp.flavorId === f.id && fp.storeUnitId === unitId && fp.isAvailable && sizes.some(s => s.id === fp.pizzaSizeId))
@@ -228,7 +233,7 @@ function buildCatalog(unitId: string): UnitCatalog {
     const pizzaSizes = sizes.filter(s => flavors.some(f => f.prices.some(x => x.sizeId === s.id))).map(s => ({
       id: s.id, name: s.name, description: s.description ?? undefined, slices: s.slices, diameterCm: s.diameterCm ?? undefined, maxFlavors: s.maxFlavors
     }));
-    return { ...base, price: null, startingPrice: Math.min(...flavors.flatMap(f => f.prices.map(x => x.price))), sizes: pizzaSizes, flavors };
+    return { ...base, price: null, startingPrice: Math.min(...flavors.flatMap(f => f.prices.map(x => x.price))), sizes: pizzaSizes, flavors, crusts };
   };
 
   const products = db.products.slice().sort(byOrder).map(p => productFor(p.id)).filter((p): p is CatalogProduct => !!p);
@@ -262,11 +267,13 @@ route('GET', 'units/:id/catalog', (_ctx, p) => buildCatalog(p['id']));
 // ---------------------------------------------------------------- carrinho / preço
 
 interface PricedFlavor { name: string; price: number; }
-interface PricedComponent { kind: OrderItemKind; name: string; description?: string; quantity: number; sizeName?: string; flavors: PricedFlavor[]; }
+type PricedAddon = { id: string; name: string; price: number };
+interface PricedComponent { kind: OrderItemKind; name: string; description?: string; quantity: number; sizeName?: string; flavors: PricedFlavor[]; crust?: PricedAddon | null; }
 interface PricedLine {
   index: number; kind: OrderItemKind; productId?: string; categoryId?: string; comboId?: string; name: string; description?: string;
   sizeName?: string; flavors: PricedFlavor[]; addons: { id: string; name: string; price: number }[]; components: PricedComponent[];
   quantity: number; unitPrice: number; addonsUnitPrice: number; lineTotal: number; notes?: string;
+  crust?: PricedAddon | null; crustUnitPrice: number;
 }
 interface PricedCart {
   unit: UnitRec; fulfillmentType: FulfillmentType; address: Address | null; areaName?: string; lines: PricedLine[];
@@ -292,9 +299,18 @@ function priceFlavors(product: CatalogProduct, sizeId: string, flavorIds: string
 function priceAddons(product: CatalogProduct, addonIds: string[] = []) {
   if (new Set(addonIds).size !== addonIds.length) itemFail('Adicional repetido.');
   return addonIds.map(id => {
+    if (db.addons.find(x => x.id === id)?.isCrust) itemFail('A borda é escolhida à parte: só uma borda por pizza.');
     const a = product.addons.find(x => x.id === id) ?? itemFail('Adicional indisponível para este item nesta unidade.');
     return { id: a.id, name: a.name, price: a.price };
   });
+}
+
+/** Borda da pizza: no máximo uma, ativa na unidade e oferecida pelo produto. Nula = tradicional. */
+function priceCrust(product: CatalogProduct, crustId?: string | null): PricedAddon | null {
+  if (!crustId) return null;
+  const crust = product.crusts.find(c => c.id === crustId);
+  if (!crust) itemFail(db.products.find(p => p.id === product.id)?.offersCrust === false ? 'Esta pizza não oferece escolha de borda.' : 'Borda indisponível nesta unidade.');
+  return { id: crust!.id, name: crust!.name, price: crust!.price };
 }
 
 function priceItem(catalog: UnitCatalog, item: CartItemRequest, index: number): PricedLine {
@@ -304,6 +320,7 @@ function priceItem(catalog: UnitCatalog, item: CartItemRequest, index: number): 
   if (item.kind === 'Combo') {
     const combo = catalog.combos.find(c => c.id === item.comboId) ?? itemFail('Combo indisponível nesta unidade.');
     if (item.addonIds?.length) itemFail('Combos não aceitam adicionais.');
+    if (item.crustId) itemFail('Escolha a borda de cada pizza do combo.');
     const components: PricedComponent[] = [];
     for (const ci of combo.items) {
       const product = products.find(p => p.id === ci.productId)!;
@@ -315,24 +332,28 @@ function priceItem(catalog: UnitCatalog, item: CartItemRequest, index: number): 
       if (selections.length !== ci.quantity) itemFail(`Escolha os sabores de ${ci.quantity} pizza(s) ${ci.sizeName} do combo.`);
       for (const s of selections) {
         const flavors = priceFlavors(product, ci.pizzaSizeId!, s.flavorIds);
-        components.push({ kind: 'Pizza', name: `${product.name} ${ci.sizeName}`, description: flavors.map(f => f.name).join(' / '), quantity: 1, sizeName: ci.sizeName, flavors });
+        const crust = priceCrust(product, s.crustId);
+        components.push({ kind: 'Pizza', name: `${product.name} ${ci.sizeName}`, description: flavors.map(f => f.name).join(' / '), quantity: 1, sizeName: ci.sizeName, flavors, crust });
       }
     }
     if ((item.comboPizzas ?? []).some(s => !combo.items.some(ci => ci.id === s.comboItemId))) itemFail('Seleção de pizza não pertence ao combo.');
+    const crustsUnit = round(components.reduce((sum, c) => sum + (c.crust?.price ?? 0), 0));
     return {
       index, kind: 'Combo', comboId: combo.id, name: combo.name, description: combo.description, flavors: [], addons: [], components,
-      quantity: item.quantity, unitPrice: combo.price, addonsUnitPrice: 0, lineTotal: round(combo.price * item.quantity), notes
+      quantity: item.quantity, unitPrice: combo.price, addonsUnitPrice: 0, crustUnitPrice: crustsUnit,
+      lineTotal: round((combo.price + crustsUnit) * item.quantity), notes
     };
   }
 
   const product = products.find(p => p.id === item.productId);
   if (item.kind === 'Product') {
     if (!product || product.type !== 'Simple' || product.price == null) return itemFail('Produto indisponível nesta unidade.');
+    if (item.crustId) itemFail('Somente pizzas têm borda.');
     const addons = priceAddons(product, item.addonIds);
     const addonsUnit = round(addons.reduce((s, a) => s + a.price, 0));
     return {
       index, kind: 'Product', productId: product.id, categoryId: product.categoryId, name: product.name, description: product.description,
-      flavors: [], addons, components: [], quantity: item.quantity, unitPrice: product.price, addonsUnitPrice: addonsUnit,
+      flavors: [], addons, components: [], quantity: item.quantity, unitPrice: product.price, addonsUnitPrice: addonsUnit, crustUnitPrice: 0,
       lineTotal: round((product.price + addonsUnit) * item.quantity), notes
     };
   }
@@ -343,10 +364,13 @@ function priceItem(catalog: UnitCatalog, item: CartItemRequest, index: number): 
   const basePrice = round(Math.max(...flavors.map(f => f.price)));
   const addons = priceAddons(product, item.addonIds);
   const addonsUnit = round(addons.reduce((s, a) => s + a.price, 0));
+  const crust = priceCrust(product, item.crustId);
+  const crustUnit = crust?.price ?? 0;
   return {
     index, kind: 'Pizza', productId: product.id, categoryId: product.categoryId, name: `${product.name} ${size.name}`,
     description: flavors.map(f => f.name).join(' / '), sizeName: size.name, flavors, addons, components: [],
-    quantity: item.quantity, unitPrice: basePrice, addonsUnitPrice: addonsUnit, lineTotal: round((basePrice + addonsUnit) * item.quantity), notes
+    quantity: item.quantity, unitPrice: basePrice, addonsUnitPrice: addonsUnit, crust, crustUnitPrice: crustUnit,
+    lineTotal: round((basePrice + addonsUnit + crustUnit) * item.quantity), notes
   };
 }
 
@@ -426,8 +450,9 @@ function toQuote(c: PricedCart): Quote {
     storeUnitId: c.unit.id, storeUnitName: c.unit.name, fulfillmentType: c.fulfillmentType,
     lines: c.lines.map(l => ({
       index: l.index, kind: l.kind, name: l.name, sizeName: l.sizeName, flavors: l.flavors.map(f => f.name), addons: l.addons,
-      components: l.components.map(x => ({ name: x.name, quantity: x.quantity, sizeName: x.sizeName, flavors: x.flavors.map(f => f.name) })),
-      quantity: l.quantity, unitPrice: l.unitPrice, addonsUnitPrice: l.addonsUnitPrice, lineTotal: l.lineTotal, notes: l.notes
+      components: l.components.map(x => ({ name: x.name, quantity: x.quantity, sizeName: x.sizeName, flavors: x.flavors.map(f => f.name), crust: x.crust ?? null })),
+      quantity: l.quantity, unitPrice: l.unitPrice, addonsUnitPrice: l.addonsUnitPrice, lineTotal: l.lineTotal, notes: l.notes,
+      crust: l.crust ?? null, crustUnitPrice: l.crustUnitPrice
     })),
     subtotal: c.subtotal, discountTotal: c.discount, deliveryFee: c.deliveryFee, total: c.total,
     promotion: c.promotion ? { id: c.promotion.id, name: c.promotion.name, couponCode: c.promotion.couponCode ?? undefined, discount: c.discount } : null,
@@ -530,10 +555,12 @@ function createOrder(cart: PricedCart, customer: UserRec, method: PaymentMethod,
   const items: OrderItem[] = cart.lines.map(l => ({
     id: newId(), kind: l.kind, name: l.name, description: l.description, sizeName: l.sizeName, quantity: l.quantity,
     unitPrice: l.unitPrice, addonsUnitPrice: l.addonsUnitPrice, lineTotal: l.lineTotal, notes: l.notes,
+    crustName: l.crust?.name ?? null, crustUnitPrice: l.crustUnitPrice,
     flavors: l.flavors.map(f => ({ name: f.name, price: f.price })), addons: l.addons.map(a => ({ name: a.name, unitPrice: a.price })),
     components: l.components.map(c => ({
       id: newId(), kind: c.kind, name: c.name, description: c.description, sizeName: c.sizeName, quantity: c.quantity * l.quantity,
-      unitPrice: 0, addonsUnitPrice: 0, lineTotal: 0, flavors: c.flavors, addons: [], components: []
+      unitPrice: 0, addonsUnitPrice: 0, lineTotal: 0, flavors: c.flavors, addons: [], components: [],
+      crustName: c.crust?.name ?? null, crustUnitPrice: c.crust?.price ?? 0
     }))
   }));
   const order: OrderRec = {
@@ -902,7 +929,7 @@ function productDetail(id: string) {
   const p = db.products.find(x => x.id === id) ?? fail(404, 'Produto não encontrado.');
   return {
     id: p.id, name: p.name, description: p.description, imageUrl: p.imageUrl, categoryId: p.categoryId, type: p.type, isActive: p.isActive,
-    displayOrder: p.displayOrder, addonIds: p.addonIds,
+    displayOrder: p.displayOrder, addonIds: p.addonIds, offersCrust: p.offersCrust !== false,
     units: db.unitProducts.filter(x => x.productId === id).map(x => ({
       storeUnitId: x.storeUnitId, storeUnitName: db.units.find(u => u.id === x.storeUnitId)?.name ?? '', price: x.price, isAvailable: x.isAvailable, isVisible: x.isVisible
     }))
@@ -931,10 +958,11 @@ function saveProduct(ctx: Ctx, id: string | null) {
   if (id) {
     const p = db.products.find(x => x.id === id) ?? fail(404, 'Produto não encontrado.');
     Object.assign(p, data);
+    if (typeof b.offersCrust === 'boolean') p.offersCrust = b.offersCrust;
     audit(user, 'Product', id, 'Modified', data);
     return productDetail(id);
   }
-  const p = { ...data, id: newId(), isActive: true, addonIds: [] as string[] };
+  const p = { ...data, id: newId(), isActive: true, addonIds: [] as string[], offersCrust: b.offersCrust !== false };
   db.products.push(p);
   audit(user, 'Product', p.id, 'Added', data);
   return productDetail(p.id);
@@ -1033,6 +1061,7 @@ route('PUT', 'pizza-flavors/:id/prices', (ctx, p) => {
 
 const addonAdmin = (a: DemoDb['addons'][number]) => ({
   ...a,
+  isCrust: !!a.isCrust,
   units: db.unitAddons.filter(x => x.addonId === a.id).map(x => ({ storeUnitId: x.storeUnitId, storeUnitName: db.units.find(u => u.id === x.storeUnitId)?.name ?? '', price: x.price, isAvailable: x.isAvailable })),
   productIds: db.products.filter(p => p.addonIds.includes(a.id)).map(p => p.id)
 });
@@ -1040,7 +1069,7 @@ route('GET', 'addons', ctx => { requireRole(ctx, ...MANAGERS); return db.addons.
 function saveAddon(ctx: Ctx, id: string | null) {
   const user = requireRole(ctx, 'OwnerAdmin');
   requireName(ctx.body);
-  const data = { name: ctx.body.name.trim(), description: ctx.body.description ?? null };
+  const data = { name: ctx.body.name.trim(), description: ctx.body.description ?? null, isCrust: !!ctx.body.isCrust };
   if (id) {
     const a = db.addons.find(x => x.id === id) ?? fail(404, 'Adicional não encontrado.');
     Object.assign(a, data);
@@ -1245,11 +1274,13 @@ function seedWithOrders(): DemoDb {
     db.users.push({ id, name, email: `${id.slice(5)}@fornohub.local`, phone: '(00) 90000-0000', role: 'Customer', isActive: true, unitIds: [], createdAt: new Date().toISOString(), password: DEMO_PASSWORD });
   }
   const user = (id: string) => db.users.find(u => u.id === id)!;
-  const pizza = (flavorIds: string[], size = 'size-g', addonIds: string[] = [], quantity = 1, productId = 'prod-pizza-salgada'): CartItemRequest =>
-    ({ kind: 'Pizza', productId, pizzaSizeId: size, flavorIds, addonIds, quantity, comboPizzas: [] });
+  // Extras: bordas viram crustId (uma por pizza); o resto são adicionais.
+  const isCrust = (id: string) => !!db.addons.find(a => a.id === id)?.isCrust;
+  const pizza = (flavorIds: string[], size = 'size-g', extras: string[] = [], quantity = 1, productId = 'prod-pizza-salgada'): CartItemRequest =>
+    ({ kind: 'Pizza', productId, pizzaSizeId: size, flavorIds, addonIds: extras.filter(id => !isCrust(id)), crustId: extras.find(isCrust) ?? null, quantity, comboPizzas: [] });
   const product = (productId: string, quantity = 1): CartItemRequest => ({ kind: 'Product', productId, flavorIds: [], addonIds: [], quantity, comboPizzas: [] });
-  const familia = (flavorIds: string[]): CartItemRequest =>
-    ({ kind: 'Combo', comboId: 'combo-familia', flavorIds: [], addonIds: [], quantity: 1, comboPizzas: [{ comboItemId: 'ci-familia-pizza', flavorIds }] });
+  const familia = (flavorIds: string[], crustId: string | null = null): CartItemRequest =>
+    ({ kind: 'Combo', comboId: 'combo-familia', flavorIds: [], addonIds: [], quantity: 1, comboPizzas: [{ comboItemId: 'ci-familia-pizza', flavorIds, crustId }] });
   const dupla = (a: string[], b: string[]): CartItemRequest =>
     ({ kind: 'Combo', comboId: 'combo-dupla', flavorIds: [], addonIds: [], quantity: 1, comboPizzas: [{ comboItemId: 'ci-dupla-pizza', flavorIds: a }, { comboItemId: 'ci-dupla-pizza', flavorIds: b }] });
   const centroAddr: Address = { street: 'Rua Imaginária', number: '42', complement: '', neighborhood: 'Centro', city: 'Cidade Demo', state: 'SP', zipCode: '99010500', reference: '' };
@@ -1262,14 +1293,14 @@ function seedWithOrders(): DemoDb {
     // Fila de hoje — Unidade Centro
     { unit: 'unit-centro', f: 'Delivery', who: 'user-marina', items: [pizza(['flv-calabresa', 'flv-mussarela']), product('prod-refri-2l')], method: 'Online', ago: 3, status: 'Received', addr: centroAddr },
     { unit: 'unit-centro', f: 'Pickup', who: 'user-rafael', items: [pizza(['flv-margherita'], 'size-m'), product('prod-suco', 2)], method: 'CashOnSite', ago: 9, status: 'Confirmed' },
-    { unit: 'unit-centro', f: 'Delivery', who: 'user-beatriz', items: [familia(['flv-frango', 'flv-portuguesa', 'flv-4queijos'])], method: 'CardOnSite', ago: 17, status: 'Preparing', addr: vilaAddr },
+    { unit: 'unit-centro', f: 'Delivery', who: 'user-beatriz', items: [familia(['flv-frango', 'flv-portuguesa', 'flv-4queijos'], 'addon-catupiry')], method: 'CardOnSite', ago: 17, status: 'Preparing', addr: vilaAddr },
     { unit: 'unit-centro', f: 'Delivery', who: 'user-tiago', items: [pizza(['flv-4queijos', 'flv-calabresa'], 'size-g', ['addon-catupiry']), product('prod-refri-lata', 2)], method: 'Online', ago: 41, status: 'Preparing', addr: centroAddr },
     { unit: 'unit-centro', f: 'Pickup', who: 'user-cliente2', items: [dupla(['flv-mussarela'], ['flv-margherita', 'flv-frango'])], method: 'Online', ago: 26, status: 'ReadyForPickup' },
     { unit: 'unit-centro', f: 'Delivery', who: 'user-cliente', items: [pizza(['flv-portuguesa', 'flv-calabresa'], 'size-g', ['addon-cheddar']), product('prod-petit')], method: 'Online', ago: 34, status: 'OutForDelivery', addr: centroAddr, coupon: 'BEMVINDO10' },
     { unit: 'unit-centro', f: 'Pickup', who: 'user-rafael', items: [pizza(['flv-mussarela'], 'size-p')], method: 'CashOnSite', ago: 95, status: 'Cancelled' },
     // Fila de hoje — Unidade Filial
     { unit: 'unit-filial', f: 'Delivery', who: 'user-marina', items: [pizza(['flv-frango', 'flv-margherita']), product('prod-refri-2l')], method: 'CashOnSite', ago: 6, status: 'Received', addr: jardimAddr },
-    { unit: 'unit-filial', f: 'Pickup', who: 'user-beatriz', items: [pizza(['flv-chocolate', 'flv-banana'], 'size-m', [], 1, 'prod-pizza-doce')], method: 'Online', ago: 14, status: 'Preparing' },
+    { unit: 'unit-filial', f: 'Pickup', who: 'user-beatriz', items: [pizza(['flv-chocolate', 'flv-chocolate-branco'], 'size-m', ['addon-borda-chocolate'], 1, 'prod-pizza-doce')], method: 'Online', ago: 14, status: 'Preparing' },
     // Histórico (dashboard e "Meus pedidos")
     { unit: 'unit-centro', f: 'Delivery', who: 'user-cliente', items: [familia(['flv-calabresa', 'flv-mussarela', 'flv-margherita'])], method: 'Online', ago: D + 3 * H, status: 'Completed', addr: centroAddr },
     { unit: 'unit-centro', f: 'Pickup', who: 'user-cliente', items: [pizza(['flv-frango'], 'size-m'), product('prod-agua')], method: 'CardOnSite', ago: 3 * D + 2 * H, status: 'Completed' },
@@ -1317,4 +1348,21 @@ db = loadDb() ?? seedWithOrders();
 // Dados salvos antes da foto da pizza doce existir passam a usá-la.
 const pizzaDoce = db.products.find(p => p.id === 'prod-pizza-doce');
 if (pizzaDoce && !pizzaDoce.imageUrl) pizzaDoce.imageUrl = PIZZA_DOCE_IMAGE;
+migrateCrustsAndFlavors(db);
+
+/** Dados salvos antes das bordas: bordas viram bordas (fora dos adicionais por produto) e entram a borda e o sabor novos. */
+function migrateCrustsAndFlavors(d: DemoDb) {
+  const fresh = seedDb();
+  for (const a of d.addons) if (a.isCrust === undefined) a.isCrust = a.name.startsWith('Borda');
+  for (const a of fresh.addons.filter(x => !d.addons.some(y => y.id === x.id))) {
+    d.addons.push(a);
+    d.unitAddons.push(...fresh.unitAddons.filter(x => x.addonId === a.id));
+  }
+  const crustIds = new Set(d.addons.filter(a => a.isCrust).map(a => a.id));
+  for (const p of d.products) p.addonIds = p.addonIds.filter(id => !crustIds.has(id));
+  for (const f of fresh.flavors.filter(x => !d.flavors.some(y => y.id === x.id) && d.products.some(p => p.id === x.productId))) {
+    d.flavors.push(f);
+    d.flavorPrices.push(...fresh.flavorPrices.filter(x => x.flavorId === f.id && d.units.some(u => u.id === x.storeUnitId)));
+  }
+}
 saveDb(db);

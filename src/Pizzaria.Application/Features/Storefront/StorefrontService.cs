@@ -81,7 +81,7 @@ public sealed class StorefrontService(IAppDbContext db, UnitCatalogLoader loader
 
         if (p.Product.Type == ProductType.Simple)
             return new CatalogProductDto(p.Product.Id, p.Product.CategoryId, p.Product.Name, p.Product.Description,
-                p.Product.ImageUrl, p.Product.Type, p.Price, p.Price, addons, [], []);
+                p.Product.ImageUrl, p.Product.Type, p.Price, p.Price, addons, [], [], []);
 
         var sizes = catalog.SizesForPizza(p.Product.Id)
             .Select(s => new CatalogSizeDto(s.Id, s.Name, s.Description, s.Slices, s.DiameterCm, s.MaxFlavors)).ToList();
@@ -92,8 +92,10 @@ public sealed class StorefrontService(IAppDbContext db, UnitCatalogLoader loader
                      .Select(s => new CatalogFlavorPriceDto(s.Id, catalog.FlavorPrices[(f.Id, s.Id)])).ToList()))
             .ToList();
         var startingPrice = flavors.SelectMany(f => f.Prices).Select(x => x.Price).DefaultIfEmpty().Min();
+        var crusts = catalog.CrustsFor(p.Product.Id)
+            .Select(a => new CatalogAddonDto(a.Addon.Id, a.Addon.Name, a.Addon.Description, a.Price)).ToList();
 
         return new CatalogProductDto(p.Product.Id, p.Product.CategoryId, p.Product.Name, p.Product.Description,
-            p.Product.ImageUrl, p.Product.Type, null, startingPrice, addons, sizes, flavors);
+            p.Product.ImageUrl, p.Product.Type, null, startingPrice, addons, sizes, flavors, crusts);
     }
 }

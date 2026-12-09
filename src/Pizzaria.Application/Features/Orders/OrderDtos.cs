@@ -52,7 +52,8 @@ public sealed record OrderSummaryDto(
 public sealed record OrderItemDto(
     Guid Id, OrderItemKind Kind, string Name, string? Description, string? SizeName, int Quantity,
     decimal UnitPrice, decimal AddonsUnitPrice, decimal LineTotal, string? Notes,
-    IReadOnlyList<OrderItemFlavorDto> Flavors, IReadOnlyList<OrderItemAddonDto> Addons, IReadOnlyList<OrderItemDto> Components);
+    IReadOnlyList<OrderItemFlavorDto> Flavors, IReadOnlyList<OrderItemAddonDto> Addons, IReadOnlyList<OrderItemDto> Components,
+    string? CrustName, decimal CrustUnitPrice);
 
 public sealed record OrderItemFlavorDto(string Name, decimal Price);
 
@@ -78,7 +79,7 @@ public sealed record OrderDetailDto(
             i.Id, i.Kind, i.Name, i.Description, i.PizzaSizeName, i.Quantity, i.UnitPrice, i.AddonsUnitPrice, i.LineTotal, i.Notes,
             i.Flavors.Select(f => new OrderItemFlavorDto(f.FlavorName, f.Price)).ToList(),
             i.Addons.Select(a => new OrderItemAddonDto(a.AddonName, a.UnitPrice)).ToList(),
-            o.Items.Where(c => c.ParentItemId == i.Id).Select(Map).ToList());
+            o.Items.Where(c => c.ParentItemId == i.Id).Select(Map).ToList(), i.CrustName, i.CrustUnitPrice);
 
         return new OrderDetailDto(
             o.Id, o.Code, o.StoreUnitId, o.StoreUnitName, o.CustomerId, o.CustomerName, o.CustomerPhone,

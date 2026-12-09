@@ -15,7 +15,7 @@ import { AddonAdmin, Category, Size, UnitAdmin } from './admin.models';
     <nav class="tabs">
       <button [class.active]="tab() === 'categories'" (click)="tab.set('categories')">Categorias</button>
       <button [class.active]="tab() === 'sizes'" (click)="tab.set('sizes')">Tamanhos</button>
-      <button [class.active]="tab() === 'addons'" (click)="tab.set('addons')">Adicionais</button>
+      <button [class.active]="tab() === 'addons'" (click)="tab.set('addons')">Adicionais e bordas</button>
     </nav>
 
     @if (tab() === 'categories') {
@@ -75,10 +75,11 @@ import { AddonAdmin, Category, Size, UnitAdmin } from './admin.models';
             <div class="row grow">
               <input [(ngModel)]="a.name" [disabled]="!auth.isAdmin()" aria-label="Nome do adicional" class="grow">
               <span class="badge" [class.ok]="a.isActive" [class.danger]="!a.isActive">{{ a.isActive ? 'Ativo' : 'Inativo' }}</span>
+              <label class="check"><input type="checkbox" [(ngModel)]="a.isCrust" [disabled]="!auth.isAdmin()"> É borda</label>
             </div>
             @if (auth.isAdmin()) {
               <div class="row">
-                <button class="btn sm" (click)="saveAddon(a)">Salvar nome</button>
+                <button class="btn sm" (click)="saveAddon(a)">Salvar</button>
                 <button class="btn sm" [class.danger]="a.isActive" (click)="toggle('adicional', a, api.setAddonActive(a.id, !a.isActive))">{{ a.isActive ? 'Inativar' : 'Ativar' }}</button>
               </div>
             }
@@ -98,11 +99,13 @@ import { AddonAdmin, Category, Size, UnitAdmin } from './admin.models';
               }
             </tbody>
           </table></div>
+          @if (a.isCrust) { <p class="small muted">Borda: oferecida em todas as pizzas que aceitam borda, uma por pizza.</p> }
         </section>
       }
       @if (auth.isAdmin()) {
         <form class="row card" (ngSubmit)="createAddon()">
-          <label class="field grow">Novo adicional<input [(ngModel)]="newAddon" name="newAddon" required></label>
+          <label class="field grow">Novo adicional ou borda<input [(ngModel)]="newAddon" name="newAddon" required></label>
+          <label class="check"><input type="checkbox" [(ngModel)]="newAddonIsCrust" name="newAddonIsCrust"> É borda</label>
           <button class="btn primary" type="submit">Adicionar</button>
         </form>
       }
@@ -120,6 +123,7 @@ export class CatalogBasicsPage implements OnInit {
   protected readonly units = signal<UnitAdmin[]>([]);
   protected newCategory = '';
   protected newAddon = '';
+  protected newAddonIsCrust = false;
   private readonly addonRows = new Map<string, { price: number; isAvailable: boolean; configured: boolean }>();
 
   ngOnInit() { void this.reload(); }
@@ -171,11 +175,13 @@ export class CatalogBasicsPage implements OnInit {
     return row;
   }
 
-  saveAddon(a: AddonAdmin) { return this.run(this.api.saveAddon(a.id, { name: a.name, description: a.description }), 'Adicional salvo.'); }
+  saveAddon(a: AddonAdmin) { return this.run(this.api.saveAddon(a.id, { name: a.name, description: a.description, isCrust: a.isCrust }), a.isCrust ? 'Borda salva.' : 'Adicional salvo.'); }
   async createAddon() {
     if (!this.newAddon.trim()) return;
-    await this.run(this.api.saveAddon(null, { name: this.newAddon.trim() }), 'Adicional criado. Defina os preços por unidade.');
+    await this.run(this.api.saveAddon(null, { name: this.newAddon.trim(), isCrust: this.newAddonIsCrust }),
+      `${this.newAddonIsCrust ? 'Borda criada' : 'Adicional criado'}. Defina os preços por unidade.`);
     this.newAddon = '';
+    this.newAddonIsCrust = false;
   }
   saveAddonUnit(a: AddonAdmin, u: UnitAdmin, row: { price: number; isAvailable: boolean }) {
     return this.run(this.api.setAddonUnit(a.id, u.id, { price: row.price, isAvailable: row.isAvailable }), `Preço em ${u.name} salvo.`);

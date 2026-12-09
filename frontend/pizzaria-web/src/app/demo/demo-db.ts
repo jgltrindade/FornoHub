@@ -22,11 +22,13 @@ export interface CategoryRec { id: string; name: string; description?: string | 
 export interface ProductRec {
   id: string; name: string; description?: string | null; imageUrl?: string | null; categoryId: string; type: ProductType;
   isActive: boolean; displayOrder: number; addonIds: string[];
+  /** Pizza oferece escolha de borda (ausente = sim). Desligar é decisão explícita do estabelecimento. */
+  offersCrust?: boolean;
 }
 export interface UnitProductRec { productId: string; storeUnitId: string; price: number | null; isAvailable: boolean; isVisible: boolean; }
 export interface FlavorRec { id: string; productId: string; name: string; description?: string | null; ingredients?: string | null; displayOrder: number; isActive: boolean; }
 export interface FlavorPriceRec { flavorId: string; storeUnitId: string; pizzaSizeId: string; price: number; isAvailable: boolean; }
-export interface AddonRec { id: string; name: string; description?: string | null; isActive: boolean; }
+export interface AddonRec { id: string; name: string; description?: string | null; isActive: boolean; isCrust?: boolean; }
 export interface UnitAddonRec { addonId: string; storeUnitId: string; price: number; isAvailable: boolean; }
 export interface ComboItemRec { id: string; type: ComboItemType; productId: string; pizzaSizeId?: string | null; quantity: number; }
 export interface ComboRec {
@@ -110,7 +112,7 @@ export function seedDb(now = new Date()): DemoDb {
   const p = (id: string, name: string, categoryId: string, type: ProductType, displayOrder: number, description?: string, addonIds: string[] = []): ProductRec =>
     ({ id, name, description, categoryId, type, displayOrder, isActive: true, addonIds, imageUrl: null });
   const products: ProductRec[] = [
-    p('prod-pizza-salgada', 'Pizza Salgada', 'cat-pizzas', 'Pizza', 1, 'Monte sua pizza com até 3 sabores salgados.', ['addon-catupiry', 'addon-cheddar', 'addon-bacon']),
+    p('prod-pizza-salgada', 'Pizza Salgada', 'cat-pizzas', 'Pizza', 1, 'Monte sua pizza com até 3 sabores salgados.', ['addon-bacon']),
     { ...p('prod-pizza-doce', 'Pizza Doce', 'cat-sobremesas', 'Pizza', 1, 'Pizzas doces para a sobremesa.'), imageUrl: PIZZA_DOCE_IMAGE },
     p('prod-refri-lata', 'Refrigerante Lata 350ml', 'cat-bebidas', 'Simple', 1),
     p('prod-refri-2l', 'Refrigerante 2L', 'cat-bebidas', 'Simple', 2),
@@ -138,7 +140,8 @@ export function seedDb(now = new Date()): DemoDb {
     ['flv-portuguesa', 'prod-pizza-salgada', 'Portuguesa', 'Presunto, ovo, cebola, ervilha, mussarela', [38, 50, 62], true],
     ['flv-4queijos', 'prod-pizza-salgada', 'Quatro Queijos', 'Mussarela, provolone, parmesão, gorgonzola', [42, 55, 68], false],
     ['flv-chocolate', 'prod-pizza-doce', 'Chocolate', 'Chocolate ao leite e granulado', [36, 46, 56], true],
-    ['flv-banana', 'prod-pizza-doce', 'Banana com Canela', 'Banana, açúcar, canela e leite condensado', [34, 44, 54], true]
+    ['flv-banana', 'prod-pizza-doce', 'Banana com Canela', 'Banana, açúcar, canela e leite condensado', [34, 44, 54], true],
+    ['flv-chocolate-branco', 'prod-pizza-doce', 'Chocolate Branco', 'Chocolate branco derretido e raspas de chocolate branco', [38, 48, 58], true]
   ];
   const flavors: FlavorRec[] = [];
   const flavorPrices: FlavorPriceRec[] = [];
@@ -151,8 +154,10 @@ export function seedDb(now = new Date()): DemoDb {
   });
 
   const addons: AddonRec[] = [
-    { id: 'addon-catupiry', name: 'Borda de Catupiry', isActive: true },
-    { id: 'addon-cheddar', name: 'Borda de Cheddar', isActive: true },
+    // Bordas valem para todas as pizzas que oferecem borda (uma por pizza); adicionais são por produto.
+    { id: 'addon-catupiry', name: 'Borda de Catupiry', isActive: true, isCrust: true },
+    { id: 'addon-cheddar', name: 'Borda de Cheddar', isActive: true, isCrust: true },
+    { id: 'addon-borda-chocolate', name: 'Borda de Chocolate', isActive: true, isCrust: true },
     { id: 'addon-bacon', name: 'Bacon extra', isActive: true }
   ];
   const unitAddons: UnitAddonRec[] = [
@@ -160,6 +165,8 @@ export function seedDb(now = new Date()): DemoDb {
     { addonId: 'addon-catupiry', storeUnitId: filial.id, price: 9, isAvailable: true },
     { addonId: 'addon-cheddar', storeUnitId: centro.id, price: 8, isAvailable: true },
     { addonId: 'addon-cheddar', storeUnitId: filial.id, price: 9, isAvailable: false },
+    { addonId: 'addon-borda-chocolate', storeUnitId: centro.id, price: 9, isAvailable: true },
+    { addonId: 'addon-borda-chocolate', storeUnitId: filial.id, price: 10, isAvailable: true },
     { addonId: 'addon-bacon', storeUnitId: centro.id, price: 5, isAvailable: true },
     { addonId: 'addon-bacon', storeUnitId: filial.id, price: 5.5, isAvailable: true }
   ];

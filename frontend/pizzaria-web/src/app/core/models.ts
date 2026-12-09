@@ -62,6 +62,8 @@ export interface CatalogFlavor { id: string; name: string; description?: string;
 export interface CatalogProduct {
   id: string; categoryId: string; name: string; description?: string; imageUrl?: string; type: ProductType;
   price?: number | null; startingPrice?: number | null; addons: CatalogAddon[]; sizes: CatalogSize[]; flavors: CatalogFlavor[];
+  /** Bordas da unidade (uma por pizza). Vazio quando a pizza não oferece borda. */
+  crusts: CatalogAddon[];
 }
 export interface CatalogCategory { id: string; name: string; description?: string; products: CatalogProduct[]; }
 export interface CatalogComboItem {
@@ -74,7 +76,9 @@ export interface UnitCatalog { unit: UnitPublic; categories: CatalogCategory[]; 
 export interface CartItemRequest {
   kind: OrderItemKind; productId?: string; comboId?: string; pizzaSizeId?: string;
   flavorIds: string[]; addonIds: string[]; quantity: number; notes?: string;
-  comboPizzas: { comboItemId: string; flavorIds: string[] }[];
+  /** Borda escolhida (uma só). Nula = tradicional. */
+  crustId?: string | null;
+  comboPizzas: { comboItemId: string; flavorIds: string[]; crustId?: string | null }[];
 }
 export interface CartRequest {
   storeUnitId: string; fulfillmentType: FulfillmentType; deliveryAddress?: Address | null;
@@ -86,8 +90,9 @@ export interface CheckoutRequest extends CartRequest {
 export interface QuoteLine {
   index: number; kind: OrderItemKind; name: string; sizeName?: string; flavors: string[];
   addons: { id: string; name: string; price: number }[];
-  components: { name: string; quantity: number; sizeName?: string; flavors: string[] }[];
+  components: { name: string; quantity: number; sizeName?: string; flavors: string[]; crust?: { id: string; name: string; price: number } | null }[];
   quantity: number; unitPrice: number; addonsUnitPrice: number; lineTotal: number; notes?: string;
+  crust?: { id: string; name: string; price: number } | null; crustUnitPrice: number;
 }
 export interface Quote {
   storeUnitId: string; storeUnitName: string; fulfillmentType: FulfillmentType; lines: QuoteLine[];
@@ -106,6 +111,7 @@ export interface OrderItem {
   id: string; kind: OrderItemKind; name: string; description?: string; sizeName?: string; quantity: number;
   unitPrice: number; addonsUnitPrice: number; lineTotal: number; notes?: string;
   flavors: { name: string; price: number }[]; addons: { name: string; unitPrice: number }[]; components: OrderItem[];
+  crustName?: string | null; crustUnitPrice: number;
 }
 export interface OrderDetail extends OrderSummary {
   customerPhone?: string; deliveryAddress?: Address | null; deliveryAreaName?: string; notes?: string;

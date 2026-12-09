@@ -31,7 +31,13 @@ public sealed class UnitCatalog
             .OrderBy(s => s.DisplayOrder);
 
     public IEnumerable<(Addon Addon, decimal Price)> AddonsFor(Guid productId) =>
-        ProductAddons[productId].Where(Addons.ContainsKey).Select(id => Addons[id]).OrderBy(a => a.Addon.Name);
+        ProductAddons[productId].Where(Addons.ContainsKey).Select(id => Addons[id]).Where(a => !a.Addon.IsCrust).OrderBy(a => a.Addon.Name);
+
+    /// <summary>Bordas da unidade para a pizza: todas as bordas ativas, salvo se o produto deixou de oferecer borda.</summary>
+    public IEnumerable<(Addon Addon, decimal Price)> CrustsFor(Guid productId) =>
+        Products.TryGetValue(productId, out var p) && p.Product.Type == ProductType.Pizza && p.Product.OffersCrust
+            ? Addons.Values.Where(a => a.Addon.IsCrust).OrderBy(a => a.Price).ThenBy(a => a.Addon.Name)
+            : [];
 }
 
 public sealed class UnitCatalogLoader(IAppDbContext db, TimeProvider clock)

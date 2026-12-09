@@ -21,7 +21,7 @@ import { StoreContextService } from '../store/store-context.service';
       <nav class="pill" [class.staff]="auth.isStaff()" aria-label="Principal">
         <a routerLink="/" class="logo" aria-label="FornoHub — início">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c1 3 4 4.5 4 8.5A4 4 0 0 1 8 10.5c0-1.6.8-2.7 1.6-3.6.3 1.6 1.2 2.6 2.4 2.6C12.8 7.8 11 5.6 12 2z"></path><path d="M4 21h16"></path><path d="M6 21a6 6 0 0 1 12 0"></path></svg>
-          <span>FornoHub</span>
+          <span>Forno<span class="hub">Hub</span></span>
         </a>
 
         @if (!auth.isStaff() && context.unit(); as unit) {
@@ -163,6 +163,7 @@ import { StoreContextService } from '../store/store-context.service';
     .pill { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; padding: .45rem .45rem .45rem 1.1rem; }
     .logo { display: inline-flex; align-items: center; gap: .5rem; text-decoration: none; color: var(--flour); font: 800 1.3rem var(--font-display); letter-spacing: -0.02em; }
     .logo svg { color: var(--ember); }
+    .logo .hub { color: var(--ember); }
     .unit-chip { display: inline-flex; align-items: center; gap: .5rem; min-height: 40px; padding: 0 .9rem; border-radius: 999px; background: #26201c; color: var(--flour); text-decoration: none; font-size: .88rem; min-width: 0; }
     .unit-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .swap { color: var(--ember-light); font-weight: 600; }

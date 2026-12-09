@@ -117,6 +117,7 @@ public sealed class CartPricingService(
         if (item.ProductId is not { } productId || !catalog.Products.TryGetValue(productId, out var p) ||
             p.Product.Type != ProductType.Simple || p.Price is null)
             throw new DomainException("Produto indisponível nesta unidade.");
+        if (item.CrustId is not null) throw new DomainException("Somente pizzas têm borda.");
 
         var addons = PriceAddons(catalog, productId, item.AddonIds);
         var addonsUnit = addons.Sum(a => a.Price);
@@ -149,6 +150,8 @@ public sealed class CartPricingService(
         var basePrice = pricingPolicy.CalculateBasePrice(flavors.Select(f => f.Price).ToList());
         var addons = PriceAddons(catalog, productId, item.AddonIds);
         var addonsUnit = addons.Sum(a => a.Price);
+        var crust = PriceCrust(catalog, productId, item.CrustId);
+        var crustUnit = crust?.Price ?? 0m;
 
         return new PricedLine
         {
@@ -165,7 +168,9 @@ public sealed class CartPricingService(
             Quantity = item.Quantity,
             UnitPrice = basePrice,
             AddonsUnitPrice = addonsUnit,
-            LineTotal = Money.Round((basePrice + addonsUnit) * item.Quantity),
+            Crust = crust,
+            CrustUnitPrice = crustUnit,
+            LineTotal = Money.Round((basePrice + addonsUnit + crustUnit) * item.Quantity),
             Notes = item.Notes?.Trim()
         };
     }
@@ -175,6 +180,7 @@ public sealed class CartPricingService(
         if (item.ComboId is not { } comboId || !catalog.Combos.TryGetValue(comboId, out var combo))
             throw new DomainException("Combo indisponível nesta unidade.");
         if (item.AddonIds.Count > 0) throw new DomainException("Combos não aceitam adicionais.");
+        if (item.CrustId is not null) throw new DomainException("Escolha a borda de cada pizza do combo.");
 
         var components = new List<PricedComponent>();
         foreach (var ci in combo.Combo.Items)
@@ -194,12 +200,14 @@ public sealed class CartPricingService(
             foreach (var selection in selections)
             {
                 var flavors = PriceFlavors(catalog, product.Id, size.Id, size.Name, size.MaxFlavors, selection.FlavorIds);
+                var crust = PriceCrust(catalog, product.Id, selection.CrustId);
                 components.Add(new PricedComponent(OrderItemKind.Pizza, product.Id, $"{product.Name} {size.Name}",
-                    string.Join(" / ", flavors.Select(f => f.Name)), 1, size.Id, size.Name, flavors));
+                    string.Join(" / ", flavors.Select(f => f.Name)), 1, size.Id, size.Name, flavors, crust));
             }
         }
         if (item.ComboPizzas.Any(s => combo.Combo.Items.All(ci => ci.Id != s.ComboItemId)))
             throw new DomainException("Seleção de pizza não pertence ao combo.");
+        var crustsUnit = components.Sum(c => c.Crust?.Price ?? 0m);
 
         return new PricedLine
         {
@@ -211,7 +219,8 @@ public sealed class CartPricingService(
             Components = components,
             Quantity = item.Quantity,
             UnitPrice = combo.Price,
-            LineTotal = Money.Round(combo.Price * item.Quantity),
+            CrustUnitPrice = crustsUnit,
+            LineTotal = Money.Round((combo.Price + crustsUnit) * item.Quantity),
             Notes = item.Notes?.Trim()
         };
     }
@@ -240,8 +249,22 @@ public sealed class CartPricingService(
         {
             if (!allowed.Contains(id) || !catalog.Addons.TryGetValue(id, out var addon))
                 throw new DomainException("Adicional indisponível para este item nesta unidade.");
+            if (addon.Addon.IsCrust)
+                throw new DomainException("A borda é escolhida à parte: só uma borda por pizza.");
             return new PricedAddon(id, addon.Addon.Name, addon.Price);
         }).ToList();
+    }
+
+    /// <summary>Borda da pizza: no máximo uma, ativa na unidade e oferecida pelo produto. Nula = tradicional.</summary>
+    private static PricedAddon? PriceCrust(UnitCatalog catalog, Guid productId, Guid? crustId)
+    {
+        if (crustId is not { } id) return null;
+        var crust = catalog.CrustsFor(productId).FirstOrDefault(c => c.Addon.Id == id);
+        if (crust.Addon is null)
+            throw new DomainException(catalog.Products.TryGetValue(productId, out var p) && !p.Product.OffersCrust
+                ? "Esta pizza não oferece escolha de borda."
+                : "Borda indisponível nesta unidade.");
+        return new PricedAddon(id, crust.Addon.Name, crust.Price);
     }
 
     private async Task<Address?> ResolveAddressAsync(CartRequest request, CancellationToken ct)

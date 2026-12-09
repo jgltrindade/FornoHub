@@ -42,7 +42,7 @@ public sealed record CatalogSizeDto(Guid Id, string Name, string? Description, i
 public sealed record CatalogProductDto(
     Guid Id, Guid CategoryId, string Name, string? Description, string? ImageUrl, ProductType Type,
     decimal? Price, decimal? StartingPrice, IReadOnlyList<CatalogAddonDto> Addons,
-    IReadOnlyList<CatalogSizeDto> Sizes, IReadOnlyList<CatalogFlavorDto> Flavors);
+    IReadOnlyList<CatalogSizeDto> Sizes, IReadOnlyList<CatalogFlavorDto> Flavors, IReadOnlyList<CatalogAddonDto> Crusts);
 
 public sealed record CatalogCategoryDto(Guid Id, string Name, string? Description, IReadOnlyList<CatalogProductDto> Products);
 

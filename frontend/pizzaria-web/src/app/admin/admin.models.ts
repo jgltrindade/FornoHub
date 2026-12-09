@@ -21,14 +21,14 @@ export interface ProductListItem { id: string; name: string; categoryId: string;
 export interface UnitProduct { storeUnitId: string; storeUnitName: string; price?: number | null; isAvailable: boolean; isVisible: boolean; }
 export interface ProductDetail {
   id: string; name: string; description?: string | null; imageUrl?: string | null; categoryId: string; type: ProductType; isActive: boolean;
-  displayOrder: number; units: UnitProduct[]; addonIds: string[];
+  displayOrder: number; units: UnitProduct[]; addonIds: string[]; offersCrust: boolean;
 }
-export interface SaveProduct { categoryId: string; name: string; description?: string | null; imageUrl?: string | null; type: ProductType; displayOrder: number; }
+export interface SaveProduct { categoryId: string; name: string; description?: string | null; imageUrl?: string | null; type: ProductType; displayOrder: number; offersCrust?: boolean; }
 export interface Size { id: string; name: string; description?: string | null; slices: number; diameterCm?: number | null; maxFlavors: number; displayOrder: number; isActive: boolean; }
 export interface Flavor { id: string; productId: string; productName: string; name: string; description?: string | null; ingredients?: string | null; displayOrder: number; isActive: boolean; }
 export interface FlavorPrice { storeUnitId: string; pizzaSizeId: string; price: number; isAvailable: boolean; }
 export interface UnitAddon { storeUnitId: string; storeUnitName: string; price: number; isAvailable: boolean; }
-export interface AddonAdmin { id: string; name: string; description?: string | null; isActive: boolean; units: UnitAddon[]; productIds: string[]; }
+export interface AddonAdmin { id: string; name: string; description?: string | null; isActive: boolean; units: UnitAddon[]; productIds: string[]; isCrust: boolean; }
 
 export interface ComboItemAdmin { id?: string; type: ComboItemType; productId: string; productName?: string; pizzaSizeId?: string | null; pizzaSizeName?: string; quantity: number; }
 export interface UnitComboAdmin { storeUnitId: string; storeUnitName: string; price?: number | null; isAvailable: boolean; }

@@ -10,7 +10,7 @@ public sealed record PricedAddon(Guid Id, string Name, decimal Price);
 
 public sealed record PricedComponent(
     OrderItemKind Kind, Guid ProductId, string Name, string? Description, int Quantity,
-    Guid? SizeId, string? SizeName, IReadOnlyList<PricedFlavor> Flavors);
+    Guid? SizeId, string? SizeName, IReadOnlyList<PricedFlavor> Flavors, PricedAddon? Crust = null);
 
 /// <summary>Linha do carrinho precificada pelo backend, com os dados que formarão o snapshot do pedido.</summary>
 public sealed class PricedLine
@@ -30,6 +30,10 @@ public sealed class PricedLine
     public int Quantity { get; init; }
     public decimal UnitPrice { get; init; }
     public decimal AddonsUnitPrice { get; init; }
+    /// <summary>Borda da pizza (nula = tradicional). Em combos, as bordas ficam nos componentes.</summary>
+    public PricedAddon? Crust { get; init; }
+    /// <summary>Preço das bordas por unidade do item (no combo, soma das bordas das pizzas).</summary>
+    public decimal CrustUnitPrice { get; init; }
     public decimal LineTotal { get; init; }
     public string? Notes { get; init; }
 }
@@ -60,8 +64,10 @@ public sealed class PricedCart
             l.Index, l.Kind, l.ProductId, l.ComboId, l.Name, l.SizeName,
             l.Flavors.Select(f => f.Name).ToList(),
             l.Addons.Select(a => new QuoteAddonDto(a.Id, a.Name, a.Price)).ToList(),
-            l.Components.Select(c => new QuoteComponentDto(c.Name, c.Quantity, c.SizeName, c.Flavors.Select(f => f.Name).ToList())).ToList(),
-            l.Quantity, l.UnitPrice, l.AddonsUnitPrice, l.LineTotal, l.Notes)).ToList(),
+            l.Components.Select(c => new QuoteComponentDto(c.Name, c.Quantity, c.SizeName, c.Flavors.Select(f => f.Name).ToList(),
+                c.Crust is null ? null : new QuoteAddonDto(c.Crust.Id, c.Crust.Name, c.Crust.Price))).ToList(),
+            l.Quantity, l.UnitPrice, l.AddonsUnitPrice, l.LineTotal, l.Notes,
+            l.Crust is null ? null : new QuoteAddonDto(l.Crust.Id, l.Crust.Name, l.Crust.Price), l.CrustUnitPrice)).ToList(),
         Subtotal, DiscountTotal, DeliveryFee, Total,
         Promotion is null ? null : new AppliedPromotionDto(Promotion.Id, Promotion.Name, Promotion.CouponCode, DiscountTotal),
         DeliveryArea?.Name, MinimumOrderValue, EstimatedMinutes,
