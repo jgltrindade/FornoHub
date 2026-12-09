@@ -74,11 +74,11 @@ const NEXT_ACTION: Partial<Record<OrderStatus, OrderStatus[]>> = {
                 @if (!unitId) { <span class="small muted">{{ o.storeUnitName }}</span> }
                 <span class="small">{{ o.itemCount }} item(ns) • {{ o.total | currency: 'BRL' }}</span>
                 <span class="small">{{ method[o.paymentMethod] }} <app-status-badge [payment]="o.paymentStatus" /></span>
-                <div class="row">
+                <div class="ticket-actions">
                   @for (next of nextFor(o); track next) {
-                    <button class="btn sm primary" (click)="advance(o, next)" [disabled]="busy().has(o.id)">{{ label[next] }}</button>
+                    <button class="btn sm primary act" (click)="advance(o, next)" [disabled]="busy().has(o.id)" [title]="label[next]">{{ label[next] }}</button>
                   }
-                  <a class="btn sm" [routerLink]="['/operacao/pedido', o.id]">Detalhes</a>
+                  <a class="btn sm details" [routerLink]="['/operacao/pedido', o.id]">Detalhes</a>
                 </div>
               </article>
             } @empty { <p class="muted small">Nenhum pedido.</p> }
@@ -113,6 +113,11 @@ const NEXT_ACTION: Partial<Record<OrderStatus, OrderStatus[]>> = {
     .ticket.late .age { color: var(--ember-ink); }
     .late-tag { align-self: flex-start; padding: .1rem .55rem; border-radius: 999px; background: var(--ember-ink); color: #fff; font: 700 .7rem var(--font-mono); letter-spacing: .06em; text-transform: uppercase; }
     .ticket .btn.primary { color: var(--on-brand); }
+    /* Ação e Detalhes sempre na mesma linha, afastados do status do pagamento. */
+    .ticket-actions { display: flex; flex-wrap: nowrap; gap: .4rem; margin-top: .75rem; padding-top: .75rem; border-top: 1px dashed var(--line); }
+    .ticket-actions .btn { padding: 0 .85rem; white-space: nowrap; }
+    .ticket-actions .act { flex: 1 1 auto; min-width: 0; justify-content: center; overflow: hidden; text-overflow: ellipsis; }
+    .ticket-actions .details { flex: none; margin-left: auto; }
     .ticket.late .btn.primary { color: #fff; }
     .ticket.flash { animation: flash 2s ease-out; }
     @keyframes flash { from { box-shadow: 0 0 0 3px var(--ember); } to { box-shadow: none; } }

@@ -12,7 +12,7 @@ import { addressLine } from '../../core/util';
 import { StatusBadge } from '../../shared/status-badge';
 import { StoreApi } from '../store.api';
 
-const DELIVERY_STEPS: OrderStatus[] = ['Received', 'Confirmed', 'Preparing', 'OutForDelivery', 'Completed'];
+const DELIVERY_STEPS: OrderStatus[] = ['Received', 'Confirmed', 'Preparing', 'ReadyForPickup', 'OutForDelivery', 'Completed'];
 const PICKUP_STEPS: OrderStatus[] = ['Received', 'Confirmed', 'Preparing', 'ReadyForPickup', 'Completed'];
 
 /** Acompanhamento do pedido: SignalR com fallback por consulta periódica (RN-019). */
@@ -37,15 +37,15 @@ const PICKUP_STEPS: OrderStatus[] = ['Received', 'Confirmed', 'Preparing', 'Read
           <p class="eyebrow">{{ o.storeUnitName }} · {{ o.fulfillmentType === 'Delivery' ? 'Entrega' : 'Retirada' }} · {{ o.createdAt | date: 'dd/MM HH:mm' }}</p>
           @let h = headline(o);
           <h1 class="headline">{{ h.before }} <em class="serif">{{ h.word }}</em>{{ h.after }}</h1>
-          <p class="muted lead"><app-status-badge [status]="o.status" /></p>
+          <p class="muted lead"><app-status-badge [status]="o.status" [label]="stepLabel(o, o.status)" /></p>
         </section>
 
         @if (o.status !== 'Cancelled') {
-          <ol class="steps" aria-label="Andamento do pedido">
-            @for (s of steps(o); track s) {
-              <li [class.done]="reached(o, s)" [class.current]="o.status === s" [attr.aria-current]="o.status === s ? 'step' : null">
+          <ol class="steps" aria-label="Andamento do pedido" [style.grid-template-columns]="'repeat(' + steps(o).length + ', minmax(0, 1fr))'">
+            @for (s of steps(o); track s; let i = $index) {
+              <li [class.done]="reached(o, s)" [class.current]="o.status === s && s !== 'Completed'" [attr.aria-current]="o.status === s ? 'step' : null" [style.--i]="i">
                 <span class="bar"></span>
-                <span class="step-name">{{ label[s] }}</span>
+                <span class="step-name">{{ stepLabel(o, s) }}</span>
                 @if (timeFor(o, s); as t) { <span class="step-time">{{ t | date: 'HH:mm' }}</span> }
               </li>
             }
@@ -102,7 +102,7 @@ const PICKUP_STEPS: OrderStatus[] = ['Received', 'Confirmed', 'Preparing', 'Read
           <h2>Histórico</h2>
           <ul class="small">
             @for (h of o.history; track h.changedAt + h.toStatus) {
-              <li>{{ h.changedAt | date: 'dd/MM HH:mm' }} — {{ label[h.toStatus] }} @if (h.note) { <span class="muted">({{ h.note }})</span> }</li>
+              <li>{{ h.changedAt | date: 'dd/MM HH:mm' }} — {{ stepLabel(o, h.toStatus) }} @if (h.note) { <span class="muted">({{ h.note }})</span> }</li>
             }
           </ul>
         </section>
@@ -130,11 +130,20 @@ const PICKUP_STEPS: OrderStatus[] = ['Received', 'Confirmed', 'Preparing', 'Read
     .hero-text { gap: .5rem; }
     .headline { margin: 0; font-size: clamp(2.8rem, 9vw, 4rem); line-height: .95; letter-spacing: -0.04em; font-stretch: 85%; }
     .lead { margin: 0; }
-    .steps { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+    .steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
     .steps li { display: flex; flex-direction: column; gap: .4rem; min-width: 0; }
-    .steps .bar { height: 6px; border-radius: 3px; background: var(--line); }
-    .steps li.done .bar { background: var(--brand); }
-    .steps li.current .bar { background: linear-gradient(90deg, var(--brand) 55%, var(--line) 55%); }
+    /* Barra: o preenchimento cresce etapa por etapa ao abrir; a etapa atual pulsa com um brilho correndo. */
+    .steps .bar { position: relative; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+    .steps .bar::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 0; border-radius: inherit; background: var(--brand);
+      transition: width .7s cubic-bezier(.2, .8, .2, 1); }
+    .steps li.done .bar::after { width: 100%; animation: fill .6s cubic-bezier(.2, .8, .2, 1) calc(var(--i) * 140ms) both; }
+    .steps li.current .bar::after { width: 55%; background: linear-gradient(90deg, var(--brand) 0%, var(--ember-light) 45%, var(--brand) 90%); background-size: 200% 100%;
+      animation: fill .6s cubic-bezier(.2, .8, .2, 1) calc(var(--i) * 140ms) both, flow 1.4s linear calc(var(--i) * 140ms + .6s) infinite; }
+    .steps li.current .bar { animation: glow 1.8s ease-in-out infinite; }
+    @keyframes fill { from { width: 0; } }
+    @keyframes flow { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+    @keyframes glow { 50% { box-shadow: 0 0 12px rgba(255, 91, 35, .55); } }
+    @media (prefers-reduced-motion: reduce) { .steps .bar, .steps .bar::after { animation: none !important; transition: none; } }
     .step-name { font-size: .78rem; font-weight: 600; color: var(--faint); overflow-wrap: anywhere; }
     .steps li.done .step-name { color: var(--ink); }
     .steps li.current .step-name { color: var(--brand-dark); font-weight: 700; }
@@ -180,6 +189,15 @@ export class OrderTrackingPage implements OnInit, OnDestroy {
   }
 
   steps(o: OrderDetail) { return o.fulfillmentType === 'Delivery' ? DELIVERY_STEPS : PICKUP_STEPS; }
+
+  /** Nomes que o cliente vê: na entrega "A caminho" e "Entregue"; na retirada "Retirado". */
+  stepLabel(o: OrderDetail, s: OrderStatus) {
+    if (o.fulfillmentType === 'Delivery') {
+      if (s === 'OutForDelivery') return 'A caminho';
+      if (s === 'Completed') return 'Entregue';
+    } else if (s === 'Completed') return 'Retirado';
+    return this.label[s];
+  }
   reached(o: OrderDetail, s: OrderStatus) {
     const steps = this.steps(o);
     return steps.indexOf(o.status) >= steps.indexOf(s);
@@ -201,7 +219,7 @@ export class OrderTrackingPage implements OnInit, OnDestroy {
       case 'ReadyForPickup': return o.fulfillmentType === 'Delivery'
         ? { before: 'Pronto, esperando o', word: 'entregador', after: '.' }
         : { before: 'Pronto para', word: 'retirar', after: '.' };
-      case 'OutForDelivery': return { before: 'Saiu para', word: 'entrega', after: '.' };
+      case 'OutForDelivery': return { before: 'Pedido a', word: 'caminho', after: '.' };
       case 'Completed': return { before: 'Bom', word: 'apetite', after: '!' };
       case 'Cancelled': return { before: 'Pedido', word: 'cancelado', after: '.' };
       default: return { before: 'Pedido', word: 'em andamento', after: '.' };

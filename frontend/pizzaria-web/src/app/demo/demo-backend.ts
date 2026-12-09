@@ -8,7 +8,7 @@ import {
   UnitCatalog, UnitPublic, UserRole
 } from '../core/models';
 import { Dashboard } from '../admin/admin.models';
-import { clearDb, DEMO_PASSWORD, DemoDb, loadDb, OrderRec, saveDb, seedDb, UnitRec, UserRec } from './demo-db';
+import { clearDb, DEMO_PASSWORD, DemoDb, loadDb, OrderRec, PIZZA_DOCE_IMAGE, saveDb, seedDb, UnitRec, UserRec } from './demo-db';
 
 /**
  * Backend simulado para a versão de demonstração publicada no GitHub Pages (sem servidor).
@@ -1314,4 +1314,7 @@ function seedWithOrders(): DemoDb {
 
 // Inicialização: dados salvos no navegador ou, na primeira visita, os dados de exemplo.
 db = loadDb() ?? seedWithOrders();
+// Dados salvos antes da foto da pizza doce existir passam a usá-la.
+const pizzaDoce = db.products.find(p => p.id === 'prod-pizza-doce');
+if (pizzaDoce && !pizzaDoce.imageUrl) pizzaDoce.imageUrl = PIZZA_DOCE_IMAGE;
 saveDb(db);

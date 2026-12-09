@@ -66,6 +66,9 @@ export interface DemoDb {
 const ALL_DAYS: DayOfWeek[] = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const round = (n: number) => Math.round(n * 100) / 100;
 
+/** Foto da pizza doce (meio-a-meio chocolate branco e preto). */
+export const PIZZA_DOCE_IMAGE = 'img/pizza-doce.jpg';
+
 export function seedDb(now = new Date()): DemoDb {
   const iso = now.toISOString();
   const daysFrom = (d: number) => new Date(now.getTime() + d * 86_400_000).toISOString();
@@ -108,7 +111,7 @@ export function seedDb(now = new Date()): DemoDb {
     ({ id, name, description, categoryId, type, displayOrder, isActive: true, addonIds, imageUrl: null });
   const products: ProductRec[] = [
     p('prod-pizza-salgada', 'Pizza Salgada', 'cat-pizzas', 'Pizza', 1, 'Monte sua pizza com até 3 sabores salgados.', ['addon-catupiry', 'addon-cheddar', 'addon-bacon']),
-    p('prod-pizza-doce', 'Pizza Doce', 'cat-sobremesas', 'Pizza', 1, 'Pizzas doces para a sobremesa.'),
+    { ...p('prod-pizza-doce', 'Pizza Doce', 'cat-sobremesas', 'Pizza', 1, 'Pizzas doces para a sobremesa.'), imageUrl: PIZZA_DOCE_IMAGE },
     p('prod-refri-lata', 'Refrigerante Lata 350ml', 'cat-bebidas', 'Simple', 1),
     p('prod-refri-2l', 'Refrigerante 2L', 'cat-bebidas', 'Simple', 2),
     p('prod-suco', 'Suco Natural 500ml', 'cat-bebidas', 'Simple', 3, 'Laranja ou limão.'),

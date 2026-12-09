@@ -8,10 +8,12 @@ import { OrderStatus, PAYMENT_STATUS_LABEL, PaymentStatus, STATUS_LABEL } from '
 export class StatusBadge {
   readonly status = input<OrderStatus | null>(null);
   readonly payment = input<PaymentStatus | null>(null);
+  /** Texto próprio para o status (ex.: "Entregue" para o cliente); o tom continua vindo do status. */
+  readonly text = input<string | null>(null, { alias: 'label' });
 
   readonly label = computed(() => {
     const p = this.payment();
-    return p ? `Pagamento ${PAYMENT_STATUS_LABEL[p].toLowerCase()}` : STATUS_LABEL[this.status()!];
+    return p ? `Pagamento ${PAYMENT_STATUS_LABEL[p].toLowerCase()}` : this.text() ?? STATUS_LABEL[this.status()!];
   });
 
   readonly tone = computed(() => {

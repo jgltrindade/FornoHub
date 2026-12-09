@@ -79,7 +79,7 @@ public sealed class DbSeeder(AppDbContext db, IPasswordHasher hasher, TimeProvid
         db.PizzaSizes.AddRange(pequena, media, grande);
 
         var pizzaSalgada = new Product { Name = "Pizza Salgada", Description = "Monte sua pizza com até 3 sabores salgados.", Type = ProductType.Pizza, CategoryId = catPizzas.Id, DisplayOrder = 1 };
-        var pizzaDoce = new Product { Name = "Pizza Doce", Description = "Pizzas doces para a sobremesa.", Type = ProductType.Pizza, CategoryId = catSobremesas.Id, DisplayOrder = 1 };
+        var pizzaDoce = new Product { Name = "Pizza Doce", Description = "Pizzas doces para a sobremesa.", ImageUrl = "img/pizza-doce.jpg", Type = ProductType.Pizza, CategoryId = catSobremesas.Id, DisplayOrder = 1 };
         var refriLata = new Product { Name = "Refrigerante Lata 350ml", Type = ProductType.Simple, CategoryId = catBebidas.Id, DisplayOrder = 1 };
         var refri2l = new Product { Name = "Refrigerante 2L", Type = ProductType.Simple, CategoryId = catBebidas.Id, DisplayOrder = 2 };
         var suco = new Product { Name = "Suco Natural 500ml", Description = "Laranja ou limão.", Type = ProductType.Simple, CategoryId = catBebidas.Id, DisplayOrder = 3 };
