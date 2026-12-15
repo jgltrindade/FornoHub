@@ -1,3 +1,5 @@
+[![FornoHub — do forno direto pra sua mesa](docs/cover/cover.png)](https://jgltrindade.github.io/FornoHub/)
+
 # FornoHub — Pedidos online para pizzaria com várias unidades
 
 MVP de um sistema de pedidos e gestão para **uma empresa com várias unidades** (matriz e filiais). Não é multiempresa (SaaS): há um catálogo central, e cada unidade define preço, disponibilidade, horários, área de entrega, taxas e formas de pagamento.

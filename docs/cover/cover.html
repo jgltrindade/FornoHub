@@ -1,0 +1,89 @@
+<!doctype html>
+<!-- Capa do projeto (Open Graph / README / portfólio). 1200×630; renderizada em 2x.
+     Fotos: forno/lenha do Pexels (uso livre); pizza gerada por IA para o projeto. -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+  :root { --coal:#120f0d; --flour:#f6f1ea; --ember:#ff5b23; --ember-light:#ff8a5c; --muted:#b8ada2; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; background: var(--coal); }
+  .cover { position: relative; width: 1200px; height: 630px; overflow: hidden; color: var(--flour); font-family: Inter, system-ui, sans-serif; }
+
+  /* Fogo real ao fundo, à direita, apagando em direção ao texto */
+  .fire { position: absolute; inset: 0; left: 420px;
+    background: url(../../frontend/pizzaria-web/public/img/fogo-lenha.jpg) 60% 30% / cover no-repeat;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 45%); mask-image: linear-gradient(90deg, transparent 0%, #000 45%);
+    opacity: .55; filter: saturate(1.15) contrast(1.05); }
+  .veil { position: absolute; inset: 0;
+    background:
+      radial-gradient(560px 460px at 960px 330px, rgba(255,91,35,.30), rgba(255,91,35,0) 70%),
+      linear-gradient(0deg, rgba(18,15,13,.95) 0%, rgba(18,15,13,0) 40%),
+      linear-gradient(180deg, rgba(18,15,13,.7) 0%, rgba(18,15,13,0) 30%); }
+  .grain { position: absolute; inset: 0; opacity: .18; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+
+  /* Pizza em prato escuro, como no hero do site */
+  .plate { position: absolute; left: 676px; top: 34px; width: 590px; height: 590px; border-radius: 50%;
+    background: #0d0b0a; box-shadow: 0 50px 90px rgba(0,0,0,.75), 0 0 0 10px rgba(13,11,10,.9), 0 0 120px rgba(255,91,35,.25); }
+  .pizza { position: absolute; inset: 14px; border-radius: 50%;
+    background: url(../../frontend/pizzaria-web/public/img/pizza-topo.jpg) 50% 50% / 118% auto no-repeat; }
+
+  /* Texto */
+  .copy { position: absolute; left: 72px; top: 74px; }
+  .eyebrow { display: flex; align-items: center; gap: 12px; font: 600 13px "JetBrains Mono", monospace; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+  .eyebrow .dot { width: 8px; height: 8px; border-radius: 50%; background: #7cc38a; box-shadow: 0 0 14px #7cc38a; }
+  .word { margin-top: 30px; font-family: "Bricolage Grotesque"; font-weight: 800; font-size: 146px; line-height: .86; letter-spacing: -.028em; font-stretch: 88%; }
+  .word .hub { color: var(--ember); }
+  .tag { margin-top: 38px; font-family: "Bricolage Grotesque"; font-weight: 800; font-size: 46px; line-height: 1; letter-spacing: -.03em; font-stretch: 90%; }
+  .tag em { font-family: "Instrument Serif", serif; font-weight: 400; font-style: italic; color: var(--ember); letter-spacing: -.01em; font-size: 1.12em; }
+  .desc { margin-top: 20px; max-width: 470px; font-size: 18px; line-height: 1.5; color: var(--muted); }
+
+  .stack { position: absolute; left: 72px; bottom: 54px; display: flex; align-items: center; gap: 14px;
+    font: 500 14px "JetBrains Mono", monospace; letter-spacing: .04em; color: var(--flour); }
+  .stack i { width: 5px; height: 5px; border-radius: 50%; background: var(--ember); }
+
+  /* Comanda: o cartão de papel do app */
+  .ticket { position: absolute; left: 600px; bottom: 44px; width: 262px; padding: 16px 18px 14px; border-radius: 18px;
+    background: var(--flour); color: var(--coal); font-family: "JetBrains Mono", monospace; box-shadow: 0 28px 60px rgba(0,0,0,.6); transform: rotate(-3deg); }
+  .ticket .top { display: flex; justify-content: space-between; font-size: 10px; letter-spacing: .16em; color: #6f665f; }
+  .ticket .line { display: flex; justify-content: space-between; margin-top: 10px; font-size: 13px; font-weight: 600; letter-spacing: .02em; }
+  .ticket .sub { margin-top: 3px; font-size: 11px; color: #5f5750; }
+  .ticket hr { border: 0; border-top: 1.5px dashed #cfc5ba; margin: 12px -2px 10px; }
+  .ticket .st { display: flex; align-items: center; justify-content: space-between; }
+  .ticket .st b { font: 800 19px "Bricolage Grotesque"; letter-spacing: -.02em; }
+  .ticket .live { font-size: 10px; font-weight: 600; letter-spacing: .1em; color: #24603a; background: #e3f1e6; padding: 4px 8px; border-radius: 999px; display: flex; align-items: center; gap: 5px; }
+  .ticket .live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #2f9a4c; }
+  .ticket .bar { display: flex; gap: 4px; margin-top: 10px; }
+  .ticket .bar i { flex: 1; height: 5px; border-radius: 3px; background: #ddd3c8; }
+  .ticket .bar i.on { background: var(--ember); }
+</style>
+</head>
+<body>
+<div class="cover">
+  <div class="fire"></div>
+  <div class="veil"></div>
+  <div class="plate"><div class="pizza"></div></div>
+  <div class="grain"></div>
+
+  <div class="copy">
+    <div class="eyebrow"><span class="dot"></span>Pizzaria · pedidos online</div>
+    <div class="word">Forno<span class="hub">Hub</span></div>
+    <div class="tag">Do forno <em>direto</em> pra sua mesa.</div>
+    <p class="desc">Loja online, cozinha em tempo real e gestão de várias unidades num só sistema.</p>
+  </div>
+
+  <div class="stack">Angular <i></i> ASP.NET Core <i></i> SignalR <i></i> SQL Server</div>
+
+  <div class="ticket">
+    <div class="top"><span>COMANDA</span><span>#FH-0042</span></div>
+    <div class="line"><span>1× PIZZA GRANDE</span><span>76,00</span></div>
+    <div class="sub">Calabresa · borda de Catupiry</div>
+    <hr>
+    <div class="st"><b>No forno agora.</b><span class="live">AO VIVO</span></div>
+    <div class="bar"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
+  </div>
+</div>
+</body>
+</html>
